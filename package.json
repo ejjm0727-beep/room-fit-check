@@ -1,0 +1,22 @@
+{
+  "name": "room-fit-check",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "step0": "node --env-file=.env scripts/collect.mjs && node scripts/analyze.mjs",
+    "collect": "node --env-file=.env scripts/collect.mjs",
+    "analyze": "node scripts/analyze.mjs",
+    "test": "node --test",
+    "collect:weeks": "node --env-file=.env scripts/collect-weeks.mjs",
+    "curate": "node scripts/curate.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check-ui.mjs",
+    "shots": "node scripts/check-ui.mjs --shots && node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

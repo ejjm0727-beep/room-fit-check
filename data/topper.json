@@ -1,0 +1,628 @@
+{
+ "source": "GenRank.com",
+ "question": "토퍼 매트리스 추천해 줘",
+ "slug": "home-mattresses-best-topper",
+ "url": "https://www.genrank.com/ko-kr/q/home-mattresses-best-topper",
+ "latestWeek": "2026-12-27",
+ "firstWeek": "2026-10-25",
+ "weeks": [
+  {
+   "week": "2026-12-27",
+   "answers": 6
+  },
+  {
+   "week": "2026-12-20",
+   "answers": 6
+  },
+  {
+   "week": "2026-12-13",
+   "answers": 6
+  },
+  {
+   "week": "2026-12-06",
+   "answers": 6
+  },
+  {
+   "week": "2026-11-29",
+   "answers": 8
+  },
+  {
+   "week": "2026-11-22",
+   "answers": 8
+  },
+  {
+   "week": "2026-11-15",
+   "answers": 8
+  },
+  {
+   "week": "2026-11-08",
+   "answers": 8
+  },
+  {
+   "week": "2026-11-01",
+   "answers": 8
+  },
+  {
+   "week": "2026-10-25",
+   "answers": 8
+  }
+ ],
+ "totalAnswers": 72,
+ "guides": [
+  {
+   "week": "2026-12-27",
+   "ai": "Claude",
+   "cm": 10,
+   "quote": "바닥 생활이 많음: 10cm 이상 두께"
+  },
+  {
+   "week": "2026-12-27",
+   "ai": "Gemini",
+   "cm": 8,
+   "quote": "맨바닥용은 최소 8~10cm 이상의 두께나 지지력이 있어야"
+  },
+  {
+   "week": "2026-12-27",
+   "ai": "Google AI Overviews",
+   "cm": 8,
+   "quote": "맨바닥에서 단독으로 쓸 때는 8~12cm 이상을 선택해야"
+  },
+  {
+   "week": "2026-12-27",
+   "ai": "Naver AI Briefing",
+   "cm": 10,
+   "quote": "바닥 단독 사용(10cm 이상)"
+  },
+  {
+   "week": "2026-12-20",
+   "ai": "Gemini",
+   "cm": 7,
+   "quote": "바닥용은 최소 7~10cm 이상의 두께"
+  },
+  {
+   "week": "2026-12-20",
+   "ai": "Google AI Overviews",
+   "cm": 5,
+   "quote": "바닥 사용은 5~8cm 이상, 매트리스 없이 단독으로 오래 쓰려면 8cm 이상"
+  },
+  {
+   "week": "2026-12-13",
+   "ai": "Gemini",
+   "cm": 8,
+   "quote": "두께 8~10cm 이상이거나 지지력이 좋은 고밀도/에어네트 제품"
+  },
+  {
+   "week": "2026-12-13",
+   "ai": "GPT",
+   "cm": 10,
+   "quote": "바닥에서 매일 잘 거라면 너무 얇은 제품보다는 10cm 이상"
+  },
+  {
+   "week": "2026-12-13",
+   "ai": "Google AI Overviews",
+   "cm": 8,
+   "quote": "바닥 배김이 덜하도록 두꺼운 편(보통 8~10cm 이상)"
+  },
+  {
+   "week": "2026-12-06",
+   "ai": "Gemini",
+   "cm": 7.5,
+   "quote": "바닥에 깔 용도라면 최소 7.5cm~10cm 이상"
+  },
+  {
+   "week": "2026-12-06",
+   "ai": "GPT",
+   "cm": 10,
+   "quote": "바닥에서 매일 잘 거라면 얇은 제품보다 10cm 이상"
+  },
+  {
+   "week": "2026-12-06",
+   "ai": "Google AI Overviews",
+   "cm": 8,
+   "quote": "바닥 단독 사용은 8~10cm 이상을 권장"
+  },
+  {
+   "week": "2026-11-29",
+   "ai": "Gemini",
+   "cm": 7,
+   "quote": "최소 7~10cm 이상의 두께와 탄탄한 지지력"
+  },
+  {
+   "week": "2026-11-29",
+   "ai": "GPT",
+   "cm": 11,
+   "quote": "바닥용이나 손님용으로는 접이식 11cm 안팎부터"
+  },
+  {
+   "week": "2026-11-29",
+   "ai": "Google AI Overviews",
+   "cm": 7,
+   "quote": "바닥에 직접 깔고 자려면 최소 7cm 이상"
+  },
+  {
+   "week": "2026-11-22",
+   "ai": "Gemini",
+   "cm": 10,
+   "quote": "두께 10cm 이상이거나 배김 방지 설계가 된"
+  },
+  {
+   "week": "2026-11-22",
+   "ai": "Google AI Mode",
+   "cm": 7,
+   "quote": "맨바닥에 깔 때: 최소 7cm~11cm 이상"
+  },
+  {
+   "week": "2026-11-22",
+   "ai": "Google AI Overviews",
+   "cm": 7,
+   "quote": "바닥용은 7~10cm 이상 두께와 지지력이 중요"
+  },
+  {
+   "week": "2026-11-22",
+   "ai": "Naver AI Tab",
+   "cm": 8,
+   "quote": "8센티미터 이상은 바닥 사용 시 쿠션 부담을 줄이는 데 유리"
+  },
+  {
+   "week": "2026-11-15",
+   "ai": "Gemini",
+   "cm": 7,
+   "quote": "두께가 최소 7~10cm 이상이거나 지지력이 좋은"
+  },
+  {
+   "week": "2026-11-15",
+   "ai": "Google AI Mode",
+   "cm": 9,
+   "quote": "바닥에 깔고 잘 거라면: 9cm ~ 12cm 이상 권장"
+  },
+  {
+   "week": "2026-11-15",
+   "ai": "Google AI Overviews",
+   "cm": 8,
+   "quote": "바닥에 직접 깔 때는 최소 8cm 이상(또는 탄탄한 폼)"
+  },
+  {
+   "week": "2026-11-08",
+   "ai": "Gemini",
+   "cm": 7,
+   "quote": "바닥 직접 사용 (방바닥): 최소 7~10cm 이상"
+  },
+  {
+   "week": "2026-11-08",
+   "ai": "GPT",
+   "cm": 10,
+   "quote": "바닥용이면 10cm 이상 접이식"
+  },
+  {
+   "week": "2026-11-08",
+   "ai": "Bing Copilot",
+   "cm": 10,
+   "quote": "10cm 이상 → 바닥 단독 사용"
+  },
+  {
+   "week": "2026-11-08",
+   "ai": "Google AI Overviews",
+   "cm": 10,
+   "quote": "맨바닥 (10cm 이상)"
+  },
+  {
+   "week": "2026-11-01",
+   "ai": "Gemini",
+   "cm": 7,
+   "quote": "바닥에 직접 놓고 사용할 때: 7~10cm 이상"
+  },
+  {
+   "week": "2026-11-01",
+   "ai": "Bing Copilot",
+   "cm": 9,
+   "quote": "바닥용 | 9~12cm"
+  },
+  {
+   "week": "2026-11-01",
+   "ai": "Google AI Mode",
+   "cm": 9,
+   "quote": "두께 9~12cm 권장"
+  },
+  {
+   "week": "2026-11-01",
+   "ai": "Google AI Overviews",
+   "cm": 7,
+   "quote": "7cm~10cm 이상의 두께가 유리"
+  },
+  {
+   "week": "2026-10-25",
+   "ai": "Gemini",
+   "cm": 8,
+   "quote": "바닥에 두고 단독으로 사용: 8~10cm 이상"
+  },
+  {
+   "week": "2026-10-25",
+   "ai": "Bing Copilot",
+   "cm": 10,
+   "quote": "바닥 단독 사용: 10cm 이상 필수"
+  },
+  {
+   "week": "2026-10-25",
+   "ai": "Google AI Overviews",
+   "cm": 10,
+   "quote": "바닥용: 10cm 이상"
+  }
+ ],
+ "products": [
+  {
+   "short": "024홈 국민토퍼 5cm",
+   "name": "024홈 국민토퍼 매트리스 푹신한 접이식 손님용 바닥 침대 토퍼 5cm 멀티싱글",
+   "min": 5,
+   "max": 5,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-12-20",
+     "ai": "Naver AI Tab",
+     "quote": "바닥 침대 토퍼 5cm 멀티싱글"
+    },
+    {
+     "week": "2026-12-13",
+     "ai": "Naver AI Tab",
+     "quote": "바닥 침대 토퍼 5cm 멀티싱글"
+    },
+    {
+     "week": "2026-12-06",
+     "ai": "Naver AI Tab",
+     "quote": "바닥 침대 토퍼 5cm 멀티싱글"
+    },
+    {
+     "week": "2026-11-29",
+     "ai": "Naver AI Tab",
+     "quote": "바닥 침대 토퍼 5cm 멀티싱글"
+    },
+    {
+     "week": "2026-11-22",
+     "ai": "Naver AI Tab",
+     "quote": "바닥 침대 토퍼 5cm 멀티싱글"
+    },
+    {
+     "week": "2026-11-08",
+     "ai": "Naver AI Tab",
+     "quote": "바닥 침대 토퍼 5cm 멀티싱글"
+    },
+    {
+     "week": "2026-11-01",
+     "ai": "Naver AI Tab",
+     "quote": "바닥 침대 토퍼 5cm 멀티싱글"
+    }
+   ]
+  },
+  {
+   "short": "아토앤알로 빌리프",
+   "name": "아토앤알로 빌리프 알러지케어 침대 바닥 매트리스 토퍼 SS",
+   "min": 5,
+   "max": 6,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-12-27",
+     "ai": "Naver AI Tab",
+     "quote": "5 ~ 6cm 두께에 마이크로화이버"
+    },
+    {
+     "week": "2026-12-13",
+     "ai": "Naver AI Tab",
+     "quote": "아토앤알로 빌리프 | 5 ~ 6cm"
+    }
+   ]
+  },
+  {
+   "short": "소닉슬립 천연 라텍스",
+   "name": "소닉슬립 천연 라텍스 매트리스 침대 바닥 토퍼 싱글 SS 6CM",
+   "min": 6,
+   "max": 6,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-12-27",
+     "ai": "Google AI Overviews",
+     "quote": "침대 바닥 토퍼 싱글 SS 6CM"
+    }
+   ]
+  },
+  {
+   "short": "더릭스홈 7존",
+   "name": "더릭스홈 7존 마약매트리스 침대 접이식 바닥 토퍼 원룸 자취 꿀잠 기절 수면매트 6cm MS",
+   "min": 6,
+   "max": 6,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-12-27",
+     "ai": "Naver AI Tab",
+     "quote": "수면매트 6cm MS"
+    },
+    {
+     "week": "2026-11-22",
+     "ai": "Naver AI Tab",
+     "quote": "더릭스홈 7존 기절 마약매트리스 침대 접이식 바닥 손님용 토퍼 원룸 자취 1인용 3단 수면매트 6cm MS"
+    }
+   ]
+  },
+  {
+   "short": "수니홈 3단 접이식",
+   "name": "허리에좋은 3단 접이식 매트리스 바닥 침대 접는 토퍼 수면매트 단단한 매트릭스 7cm MS",
+   "min": 7,
+   "max": 7,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-12-27",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-12-20",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-12-13",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-12-06",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-11-29",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-11-22",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-11-15",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-11-08",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-11-01",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    },
+    {
+     "week": "2026-10-25",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 7cm MS"
+    }
+   ]
+  },
+  {
+   "short": "센스맘 베이직",
+   "name": "센스맘 베이직 바닥 자취방 원룸 차박 토퍼 매트리스 SS",
+   "min": 7,
+   "max": 7,
+   "bedToo": false,
+   "seen": [
+    {
+     "week": "2026-12-13",
+     "ai": "Naver AI Tab",
+     "quote": "센스맘 베이직은 7cm 두께"
+    },
+    {
+     "week": "2026-11-08",
+     "ai": "Naver AI Tab",
+     "quote": "센스맘 베이직 | 9존 구조 | 확인되지 않음 | 7cm"
+    }
+   ]
+  },
+  {
+   "short": "하벤홈 구르미",
+   "name": "하벤홈 구르미 9존 토퍼 접이식 매트리스 1인용 침대 바닥 거실 멀티 싱글 MS 그레이",
+   "min": 7,
+   "max": 7,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-11-29",
+     "ai": "Naver AI Tab",
+     "quote": "하벤홈 구르미 9존 | 7cm"
+    }
+   ]
+  },
+  {
+   "short": "아라홈 3단 접이식",
+   "name": "3단 접이식 매트리스 토퍼 매트 바닥 매트리스 매트릭스 멀티싱글 7cm",
+   "min": 7,
+   "max": 7,
+   "bedToo": false,
+   "seen": [
+    {
+     "week": "2026-11-01",
+     "ai": "Naver AI Tab",
+     "quote": "매트릭스 멀티싱글 7cm"
+    }
+   ]
+  },
+  {
+   "short": "아망떼 세미마이크로",
+   "name": "아망떼 먼지없는 세미마이크로 바닥 매트리스 토퍼",
+   "min": 7.5,
+   "max": 7.5,
+   "bedToo": false,
+   "seen": [
+    {
+     "week": "2026-12-06",
+     "ai": "Google AI Overviews",
+     "quote": "7.5cm 높이의 세미마이크로 소재 바닥 토퍼"
+    }
+   ]
+  },
+  {
+   "short": "024홈 국민토퍼 8cm",
+   "name": "024홈 국민토퍼 3단 접이식 토퍼 매트리스 푹신한 바닥 침대 8cm 멀티싱글",
+   "min": 8,
+   "max": 8,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-11-08",
+     "ai": "Naver AI Tab",
+     "quote": "024홈 국민토퍼 8cm | 소프트·9존 | 스펀지 | 8cm"
+    },
+    {
+     "week": "2026-11-01",
+     "ai": "Naver AI Tab",
+     "quote": "푹신한 바닥 침대 8cm 멀티싱글"
+    }
+   ]
+  },
+  {
+   "short": "탑토퍼 하드",
+   "name": "탑토퍼 매트리스 단단한 딱딱한 바닥 허리에좋은 침대 원룸 디스크 하드 싱글 베이지",
+   "min": 8,
+   "max": 8,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-12-20",
+     "ai": "Naver AI Tab",
+     "quote": "탑토퍼 단단한 바닥 매트 | 8cm"
+    },
+    {
+     "week": "2026-12-13",
+     "ai": "Naver AI Tab",
+     "quote": "탑토퍼 | 8cm"
+    },
+    {
+     "week": "2026-11-29",
+     "ai": "Naver AI Tab",
+     "quote": "탑토퍼 매트리스 하드 | 8cm"
+    },
+    {
+     "week": "2026-11-22",
+     "ai": "Naver AI Tab",
+     "quote": "탑토퍼는 8센티미터 두께"
+    },
+    {
+     "week": "2026-11-15",
+     "ai": "Naver AI Tab",
+     "quote": "탑토퍼 | 스펀지·미디엄 하드 | 8cm"
+    },
+    {
+     "week": "2026-10-25",
+     "ai": "Naver AI Tab",
+     "quote": "단단한 바닥용 8cm 하드 토퍼"
+    }
+   ]
+  },
+  {
+   "short": "삼분의일 바닥 토퍼",
+   "name": "삼분의일 바닥 토퍼",
+   "min": 10,
+   "max": 10,
+   "bedToo": false,
+   "seen": [
+    {
+     "week": "2026-12-27",
+     "ai": "Gemini",
+     "quote": "약 10cm의 압도적인 두께"
+    },
+    {
+     "week": "2026-12-20",
+     "ai": "Gemini",
+     "quote": "약 10cm의 압도적인 두께감"
+    },
+    {
+     "week": "2026-12-06",
+     "ai": "Google AI Overviews",
+     "quote": "약 10cm 두께의 고밀도 메모리폼"
+    },
+    {
+     "week": "2026-11-29",
+     "ai": "Gemini",
+     "quote": "약 10cm의 압도적인 두께감"
+    }
+   ]
+  },
+  {
+   "short": "작은쉼터 바닥토퍼",
+   "name": "작은쉼터 바닥토퍼 단단한 토퍼 매트리스 허리 편한 돌 침대 슈퍼 멀티 싱글 7T",
+   "min": 5,
+   "max": 10,
+   "bedToo": true,
+   "seen": [
+    {
+     "week": "2026-11-15",
+     "ai": "Naver AI Tab",
+     "quote": "작은쉼터 | 인조 라텍스·우레탄폼 | 5 ~ 10cm"
+    },
+    {
+     "week": "2026-11-08",
+     "ai": "Naver AI Tab",
+     "quote": "합성라텍스·우레탄폼 | 5 ~ 10cm"
+    },
+    {
+     "week": "2026-11-01",
+     "ai": "Naver AI Tab",
+     "quote": "작은쉼터 바닥토퍼 | 퀸 | 5 ~ 10센티미터"
+    }
+   ]
+  },
+  {
+   "short": "프로젝트슬립 퍼펙션",
+   "name": "프로젝트슬립 퍼펙션 토퍼 바닥용 메모리폼 토퍼 매트리스",
+   "min": 12,
+   "max": 12,
+   "bedToo": false,
+   "seen": [
+    {
+     "week": "2026-12-27",
+     "ai": "Google AI Overviews",
+     "quote": "12cm 두께의 바닥 전용"
+    }
+   ]
+  },
+  {
+   "short": "휴도 제주",
+   "name": "휴도 편안한 제주 13cm 라텍스 본넬 스프링 바닥 3단 접이식 매트리스 토퍼 MS",
+   "min": 13,
+   "max": 13,
+   "bedToo": false,
+   "seen": [
+    {
+     "week": "2026-12-20",
+     "ai": "Naver AI Tab",
+     "quote": "제주 13cm 라텍스"
+    },
+    {
+     "week": "2026-12-13",
+     "ai": "Naver AI Tab",
+     "quote": "제주 13cm 라텍스"
+    },
+    {
+     "week": "2026-12-06",
+     "ai": "Naver AI Tab",
+     "quote": "제주 13cm 라텍스"
+    },
+    {
+     "week": "2026-11-22",
+     "ai": "Naver AI Tab",
+     "quote": "제주 13cm 라텍스"
+    },
+    {
+     "week": "2026-10-25",
+     "ai": "Naver AI Tab",
+     "quote": "제주 13cm 라텍스"
+    }
+   ]
+  }
+ ]
+}
