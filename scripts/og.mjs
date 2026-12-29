@@ -21,7 +21,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
   await page.goto(base);
   await page.setContent(`<!doctype html><base href="${base}"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="style.css">
-<style>:root{--ppc:34px;--floor:34px}.room{height:630px;min-height:0}.wall{display:block;padding:34px 60px 0 56px}h1{font-size:62px;letter-spacing:-.04em}.o{display:flex;justify-content:space-between;align-items:baseline}.o b{font-size:62px;letter-spacing:-.04em;color:var(--accent)}.p{font-size:27px;font-weight:600;margin-top:2px}.s{font-size:18px;color:var(--soft)}.topper{left:48px;right:48px}</style>
+<style>:root{--ppc:34px;--floor:34px}.room{height:630px;min-height:0}.wall{display:block;padding:34px 60px 0 56px}h1{font-size:62px;letter-spacing:-.04em}.o{display:flex;justify-content:space-between;align-items:baseline}.o b{font-size:62px;letter-spacing:-.04em;background:linear-gradient(transparent 68%,rgba(239,164,158,.6) 68%)}.p{font-size:27px;font-weight:600;margin-top:2px}.s{font-size:18px;color:var(--soft)}.topper{left:48px;right:48px}</style>
 <div class="room"><div class="wood"></div><div class="topper" id="topper"></div><div class="wall"><div class="o"><h1 id="big"></h1><b id="tag"></b></div><p class="p" id="small"></p><p class="s">출처: GenRank.com · 자체 분석, GenRank 공식 결과 아님</p></div></div>`);
   await page.evaluate(async () => { const { slab } = await import('/slab.js'); window.foam = slab(document.getElementById('topper')); });
   for (const j of jobs) {

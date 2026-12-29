@@ -1,6 +1,8 @@
 import { slab } from './slab.js';
+import { mood, setupBear } from './bear.js';
+import { grip, ruler } from './ruler.js';
 import { watchData } from './status.js';
-import { setupGauge, shareCard } from './gauge.js';
+import { makeCard, setupGauge, shareCard } from './gauge.js';
 import { LOW, HIGH, bed, guess, iphone, onPick, paintPicks, picks, saved, shop, store, toFind } from './local.js';
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
@@ -40,7 +42,8 @@ function memoText() {
   const n = data.guides.length;
   return n ? `맨바닥에 깔 토퍼, ${cm}cm로 봄. AI 바닥 기준 ${n}개 중 ${met(cm)}개 통과.` : `맨바닥에 깔 토퍼, ${cm}cm로 봄.`;
 }
-const foam = slab($('topper'));
+const bear = setupBear($('bear'), $('room'), $('topper'), [$('said'), document.querySelector('.src'), document.querySelector('.controls')]);
+const foam = slab($('topper'), (px) => bear.sink(px));
 const scaleName = () => (fitted ? '실물 크기' : iphone() ? '아이폰 규격 크기' : '어림 크기');
 /* 내 이불의 높이를 토퍼 옆에 선으로 보여 준다 */
 function drawNow() {
@@ -59,6 +62,8 @@ function draw(quick) {
   const hidden = cm - space() / ppc;
   $('over').hidden = hidden <= 0.05;
   foam.size(cm * ppc, quick);
+  if (!$('room').classList.contains('pressed')) bear.pose(mood(cm));
+  bear.place(cm * ppc);
   $('topper').classList.toggle('behind', $('topper').offsetTop < $('wall').offsetHeight);
   $('range').style.setProperty('--p', ((cm - MIN) / (MAX - MIN)) * 100 + '%');
   $('over').textContent = `위로 ${hidden.toFixed(1)}cm 더`;
@@ -109,14 +114,14 @@ function feelText() {
 function sink(x) {
   hold = 0; since = Date.now(); clearTimeout(hide);
   foam.push(x, Math.min(DEEP * ppc, cm * ppc * 0.9));
-  $('room').classList.add('pressed'); $('feel').hidden = false; feelText(); tick(true);
+  $('room').classList.add('pressed'); $('feel').hidden = false; bear.pose(mood(cm, Math.max(cm - DEEP, cm * 0.1))); feelText(); tick(true);
 }
 function rise() {
   clearTimeout(hold); hold = 0; foam.free();
-  $('room').classList.remove('pressed');
+  $('room').classList.remove('pressed'); bear.pose(mood(cm)); bear.place(cm * ppc);
   clearTimeout(hide); hide = setTimeout(() => { $('feel').hidden = true; }, 3500);
 }
-const stopFeel = () => { clearTimeout(hold); hold = 0; foam.free(); $('room').classList.remove('pressed'); $('feel').hidden = true; };
+const stopFeel = () => { clearTimeout(hold); hold = 0; foam.free(); $('room').classList.remove('pressed'); $('feel').hidden = true; bear.pose(mood(cm)); bear.place(cm * ppc); };
 $('topper').addEventListener('pointerdown', (e) => { const x = spot(e); y0 = e.clientY; foam.push(x); clearTimeout(hold); hold = setTimeout(sink, 220, x); });
 $('topper').addEventListener('pointermove', (e) => {
   foam.move(spot(e));
@@ -139,31 +144,40 @@ $('mute').addEventListener('click', () => { muted = !muted; store.set('muted', m
 
 /* 신용카드로 실물 크기 맞추기. ISO/IEC 7810 ID-1: 85.60 × 53.98mm */
 const TALL = 8.56, FLAT = 5.398;
-let before = 0, side = TALL, turned = false, scrolled = 0;
-/* 아래 기준선에서 화면 위 끝까지, 선이 올라갈 수 있는 높이(px) */
-const reach = () => $('fit').clientHeight - parseFloat(getComputedStyle($('card')).bottom) - (side === FLAT ? $('rail').offsetHeight + 18 : parseFloat(getComputedStyle($('rail')).paddingTop));
+let before = 0, entered = 0, side = TALL, turned = false, scrolled = 0;
+/* 검은 기준선에서 선이 올라갈 수 있는 끝까지(px). 눕힌 카드는 폭을 다 덮으므로 숫자와 손잡이 자리를 위에 남긴다 */
+const floorY = () => $('fit-area').clientHeight;
+const under = (id) => $(id).getBoundingClientRect().bottom - $('fit').getBoundingClientRect().top;
+const short = () => matchMedia('(max-height:700px)').matches;
+const reach = (s = side) => floorY() - ($('fit').classList.contains('slim') ? 3 : s === FLAT ? (short() ? under('fit-how') + 2 : under('fit-live') + 50) : under('fit-cancel') + 2);
+/* 짧은 화면에서 세운 카드: 버튼을 오른쪽 한 줄로 옮기고 바닥선을 화면 맨 아래로 내려 86mm를 다 쓴다 */
+const tallFits = () => innerHeight - 6 >= TALL * Math.max(guess(), ppc) + 4;
+const setSlim = (on) => $('fit').classList.toggle('slim', on);
 function drawFit() {
   const flat = side === FLAT;
-  if ($('fit').classList.toggle('flat', flat) !== ($('fit-turn').parentNode === $('rail'))) {
-    if (flat) $('rail').append($('fit-turn'), $('fit-how'));
-    else document.querySelector('.fit-say').append($('fit-how'), $('fit-turn'));
-  }
+  $('fit').classList.toggle('flat', flat); setSlim(false);
+  if (!flat && TALL * Math.max(guess(), before) + 6 > floorY() - under('fit-how')) setSlim(true);
+  const slim = $('fit').classList.contains('slim');
   const top = reach(), h = Math.min(side * ppc, top), r = $('fit-range'), sane = ppc >= LOW && ppc <= HIGH;
   $('card').style.height = h + 'px';
-  $('card').style.width = (side === TALL ? FLAT : TALL) * ppc + 'px';
+  $('card').style.width = flat ? '100%' : FLAT * ppc + 'px';
   r.min = Math.min(guess() * 0.7 * side, h); r.max = top; r.value = h;
-  r.style.width = (flat ? $('track').clientWidth : $('track').clientHeight) + 'px';
-  r.style.setProperty('--p', ((h - r.min) / (r.max - r.min)) * 100 + '%');
+  r.setAttribute('aria-valuetext', `화면 1cm에 ${ppc.toFixed(1)}픽셀`);
+  $('fit-num').textContent = (side * 10).toFixed(1);
+  const off = (side * 10 * (ppc / before - 1));
+  $('fit-live').textContent = Math.abs(off) < 0.05 ? '맞추면 눈금도 실제 mm가 돼요' : `처음보다 ${off > 0 ? '+' : '−'}${Math.abs(off).toFixed(1)}mm 옮겼어요`;
   $('fit-how').textContent = sane
-    ? (side === TALL ? '카드를 세로로 세워 아래 선에 대세요' : '눕힌 카드를 아래 선에 대세요. 양옆은 넘쳐도 돼요')
-    : ppc < LOW ? '선이 카드보다 너무 낮아요' : side === FLAT ? '선이 너무 높아요. 카드를 세웠다면 세로로 바꾸세요' : '선이 카드보다 너무 높아요';
+    ? (flat ? (short() ? '눕힌 카드 위 끝에 분홍 선' : '눕힌 카드 위 끝에 분홍 선을 맞추세요') : '카드를 검은 선에 세우고 분홍 선을 위 끝에')
+    : ppc < LOW ? '선이 카드보다 너무 낮아요' : flat ? (short() ? '세웠다면 세로로 바꾸세요' : '선이 너무 높아요. 카드를 세웠다면 세로로 바꾸세요') : '선이 카드보다 너무 높아요';
   $('fit-how').classList.toggle('bad', !sane);
-  $('fit-save').disabled = !sane;
-  $('fit-turn').textContent = side === TALL ? '가로로 눕혀 맞추기 (54mm)' : '세로로 세워 맞추기';
+  $('fit-save').disabled = !sane; $('fit-save').textContent = slim ? '완료' : '맞춤 완료'; $('fit-save').setAttribute('aria-label', '맞춤 완료');
+  $('fit-turn').textContent = slim ? '눕혀 54mm' : !flat ? '가로로 눕혀 맞추기 (54mm)' : '세로로 세워 맞추기 (86mm)';
+  ruler($('fit-ruler'), ppc, floorY());
+  grip($('fit-grip'), floorY() - h, { top: under('fit-cancel') + 4, bottom: slim ? $('fit-more').getBoundingClientRect().top : floorY(), over: flat });
 }
-/* 세운 카드가 기본. 화면이 카드보다 짧아 아예 불가능할 때만 눕힌 카드로 시작한다 */
+/* 세운 카드가 기본. 화면이 카드보다 짧아 불가능할 때만 눕힌 카드로 시작한다 */
 function layFit() {
-  if (!turned) { side = TALL; if (TALL * ppc + 4 > reach()) side = FLAT; }
+  if (!turned) side = tallFits() ? TALL : FLAT;
   drawFit();
 }
 /* 화면을 덮는 창(카드 맞추기, 겹쳐 비교)을 열고 닫는다 */
@@ -180,21 +194,22 @@ function uncover(box) {
   scrollTo({ top: scrolled, behavior: 'instant' });
 }
 $('fit-open').addEventListener('click', () => {
-  before = ppc; turned = false; cover($('fit'));
+  before = entered = ppc; turned = false; cover($('fit'));
   layFit(); $('fit-save').focus({ preventScroll: true });
 });
 const closeFit = () => {
   uncover($('fit'));
   draw(true); drawPicks(); $('fit-open').focus({ preventScroll: true });
 };
-const cancelFit = () => { ppc = before; closeFit(); };
+const cancelFit = () => { ppc = entered; closeFit(); };
 const setLine = (h) => { turned = true; ppc = Math.min(reach(), Math.max(LOW * side, h)) / side; drawFit(); };
 const line = () => Math.min(side * ppc, reach());
-drag($('card-edge'), (y0) => { const h0 = line(); return (y) => setLine(h0 + y0 - y); });
+for (const id of ['card-edge', 'fit-grip']) drag($(id), (y0) => { const h0 = line(); return (y) => setLine(h0 + y0 - y); });
 $('fit-range').addEventListener('input', (e) => setLine(Number(e.target.value)));
-$('fit-less').addEventListener('click', () => setLine(line() - 1));
-$('fit-more').addEventListener('click', () => setLine(line() + 1));
+$('fit-less').addEventListener('click', () => setLine(line() - before / 10 * 0.1));
+$('fit-more').addEventListener('click', () => setLine(line() + before / 10 * 0.1));
 $('fit-turn').addEventListener('click', () => { turned = true; side = side === TALL ? FLAT : TALL; ppc = before; drawFit(); $('fit-turn').focus({ preventScroll: true }); });
+$('fit-reset').addEventListener('click', () => { ppc = before = guess(); turned = false; layFit(); });
 $('fit-save').addEventListener('click', () => { ppc = line() / side; fitted = ppc; store.set('ppc', ppc); closeFit(); });
 $('fit-cancel').addEventListener('click', cancelFit);
 /* iOS는 주소창 때문에 화면이 열린 뒤에야 높이가 정해진다. 바뀔 때마다 다시 놓는다 */
@@ -261,9 +276,22 @@ function drawBed() {
   });
   $('bed-share').hidden = !v; $('gauge-again').textContent = v ? '다시 재기' : '내 이불 두께 재기';
   if (v) $('bed-say').textContent = `지금 ${v}cm예요. ${n ? `AI 바닥 기준 ${n}개 중 ${met(v)}개 통과. ` : ''}` + data.ais.filter((a) => data.pair.includes(a.name)).map((a) => (a.cm > v ? `${a.name} 기준 ${a.cm}cm까지 ${+(a.cm - v).toFixed(1)}cm 모자라요.` : `${a.name} 기준 ${a.cm}cm는 넘었어요.`)).join(' ');
+  showCard();
   if (v || had) $('intro').textContent = [v && `지금 ${v}cm`, had && `비교함 ${had}개`].filter(Boolean).join(', ') + '가 저장돼 있어요. 폰을 세워 견줘 보세요.';
 }
-$('bed-share').addEventListener('click', async () => { $('bed-note').textContent = await shareCard({ mine: bed.get(), bar: data.bar, met, count: data.guides.length, ais: data.ais, week: data.latestWeek, site: location.host + location.pathname }) || '잰 값은 이 브라우저에만 저장돼요.'; });
+const cardFor = () => ({ mine: bed.get(), bar: data.bar, met, count: data.guides.length, ais: data.ais, week: data.latestWeek, site: (document.querySelector('link[rel=canonical]')?.href || location.host + location.pathname).replace(/^https?:\/\//, ''), pose: mood(bed.get()) });
+/* 잰 뒤에는 결과 카드를 바로 보여 준다 */
+let carded = 0;
+async function showCard() {
+  const v = bed.get(), img = $('bed-card');
+  if (!v || !data.guides.length) { img.hidden = true; carded = 0; return; }
+  if (carded === v) return;
+  carded = v;
+  const url = (await makeCard(cardFor())).toDataURL('image/png');
+  if (carded !== v) return;
+  img.src = url; img.alt = `내 이불 ${v}cm 결과 카드. AI 바닥 기준 ${data.guides.length}개 중 ${met(v)}개 통과`; img.hidden = false;
+}
+$('bed-share').addEventListener('click', async () => { $('bed-note').textContent = await shareCard(cardFor()) || '잰 값은 이 브라우저에만 저장돼요.'; });
 const compared = () => [...picks.all(), ...(bed.get() ? [{ id: 'bed', name: '내 이불', cm: bed.get() }] : [])];
 
 /* 겹쳐 비교: 두꺼운 것부터 뒤에 깔고, 바닥선을 맞춘다 */
@@ -314,6 +342,7 @@ if (last && last < data.latestWeek) { $('since').hidden = false; $('since').text
 store.set('week', data.latestWeek);
 
 addEventListener('resize', () => { if (!$('fit').hidden) return layFit(); draw(true); if (!$('compare').hidden) drawCompare(); });
-setupGauge({ ppc: () => ppc, met, count: () => data.guides.length, open: cover, close: uncover, drag, done: () => { draw(true); drawPicks(); drawBed(); } });
+setupGauge({ ppc: () => ppc, bar: data.bar, met, count: () => data.guides.length, open: cover, close: uncover, drag, done: () => { draw(true); drawPicks(); drawBed(); } });
 onPick(() => { drawPicks(); drawBed(); });
 draw(); paintPicks(); drawPicks(); drawBed();
+document.fonts?.ready.then(() => draw(true));

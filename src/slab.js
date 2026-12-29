@@ -2,7 +2,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-export function slab(host) {
+export function slab(host, after) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = `<defs>
@@ -61,6 +61,7 @@ export function slab(host) {
     put('seam', seams);
     put('hem', `M-6 -4.5H${w + 6}`); put('hem2', `M0 -11.5H${w}`);
     puff.setAttribute('x2', tile);
+    after?.(dent(w / 2)); // 가운데가 꺼진 깊이
   }
   const spring = (s, k, c, dt) => { s.v += ((s.to - s.now) * k - s.v * c) * dt; s.now += s.v * dt; return Math.abs(s.to - s.now) > 0.08 || Math.abs(s.v) > 2; };
   function step(t) {

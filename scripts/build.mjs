@@ -13,6 +13,7 @@ const html = head({ path: '', title, desc }) + `<body>
 <div class="room" id="room">
 <div class="wood"></div>
 <div class="topper" id="topper"><div class="edge" id="edge"></div></div>
+<img class="bear" id="bear" src="assets/bear-puzzled.png" data-pose="puzzled" alt="" aria-hidden="true" width="408" height="220" hidden>
 <div class="wall" id="wall">
 <header>
 <h1>맨바닥에 깔아도 돼?</h1>
@@ -35,22 +36,33 @@ const html = head({ path: '', title, desc }) + `<body>
 <p class="now" id="now" hidden><span id="now-say"></span></p>
 </div>
 
-<div class="fit" id="fit" role="dialog" aria-modal="true" aria-labelledby="fit-text" hidden>
-<div class="card" id="card"><i id="card-edge"></i></div>
-<div class="fit-say"><p id="fit-text">카드 위쪽 끝에 선을 맞추세요</p><p class="fit-how" id="fit-how" role="status"></p><button type="button" id="fit-turn"></button></div>
-<div class="rail" id="rail">
-<button type="button" id="fit-cancel">닫기</button>
-<button type="button" class="step" id="fit-more" aria-label="선 조금 올리기">+</button>
-<div class="track" id="track"><input type="range" id="fit-range" step="0.5" aria-label="위쪽 선 높이"></div>
-<button type="button" class="step" id="fit-less" aria-label="선 조금 내리기">−</button>
-<button type="button" class="save" id="fit-save">맞춤 <br>완료</button>
+<div class="measure fit" id="fit" role="dialog" aria-modal="true" aria-labelledby="fit-text" hidden>
+<div class="m-area" id="fit-area">
+<div class="m-fill" id="card"><i class="m-touch" id="card-edge"></i></div>
+<svg class="m-ruler" id="fit-ruler" width="48" aria-hidden="true"></svg>
+<div class="m-top"><h2 id="fit-text">신용카드로 실물 맞추기</h2><p class="m-how" id="fit-how" role="status"></p>
+<div class="m-read" id="fit-read"><button type="button" id="fit-less" aria-label="선 0.1mm 내리기">−0.1</button><p class="m-num num"><b id="fit-num"></b><small>mm</small></p><button type="button" id="fit-more" aria-label="선 0.1mm 올리기">+0.1</button></div>
+<p class="m-live" id="fit-live"></p></div>
+<button type="button" class="m-x" id="fit-cancel" aria-label="닫기"></button>
+<div class="m-grip" id="fit-grip"><input type="range" id="fit-range" step="0.5" aria-label="위쪽 선 높이"></div>
 </div>
+<div class="m-base" id="fit-base"><button type="button" class="m-go" id="fit-save">맞춤 완료</button><button type="button" class="m-link" id="fit-turn"></button><button type="button" class="m-link" id="fit-reset">초기화</button></div>
 </div>
 
-<div class="gauge" id="gauge" role="dialog" aria-modal="true" aria-labelledby="gauge-title" hidden>
-<div class="compare-top"><div><h2 id="gauge-title">내 이불 두께 재기</h2><p>가로·세로 크기가 아니라, 바닥에 깐 이불·요 옆면 높이(cm)만 재요.</p><p>폰을 세운 채 이불 모서리를 살짝 들어 밑면을 검은 선에 대고, 빨간 선을 윗면에 맞추세요.</p></div><button type="button" id="gauge-close">닫기</button></div>
-<div class="gauge-body" id="gauge-body"><div class="gauge-mat" id="gauge-mat"><i id="gauge-edge"></i><b class="num" id="gauge-cm"></b></div></div>
-<div class="gauge-foot"><p id="gauge-say" role="status"></p><div class="row"><button type="button" id="gauge-less" aria-label="빨간 선 조금 내리기">−</button><input type="range" id="gauge-range" min="0.5" step="0.1" aria-label="내 이불 두께(cm)"><button type="button" id="gauge-more" aria-label="빨간 선 조금 올리기">+</button><button type="button" id="gauge-save">저장</button></div></div>
+<div class="measure gauge" id="gauge" role="dialog" aria-modal="true" aria-labelledby="gauge-title" hidden>
+<div class="m-area" id="gauge-body">
+<div class="m-fill" id="gauge-mat"></div>
+<div class="m-bar" id="gauge-bar"><span id="gauge-bar-say"></span></div>
+<img class="m-bear" id="gauge-bear" src="assets/bear-cry.png" alt="" aria-hidden="true" width="403" height="210">
+<p class="m-tip" id="gauge-tip">폰을 세운 채 이불 모서리를 살짝 들어 검은 선에 대세요</p>
+<svg class="m-ruler" id="gauge-ruler" width="48" aria-hidden="true"></svg>
+<div class="m-top"><h2 id="gauge-title">내 이불 두께 재기</h2><p class="m-how">밑면은 검은 선, 윗면은 분홍 선에 맞추세요</p>
+<div class="m-read" id="gauge-read"><button type="button" id="gauge-less" aria-label="선 0.1cm 내리기">−0.1</button><p class="m-num num"><b id="gauge-cm"></b><small>cm</small></p><button type="button" id="gauge-more" aria-label="선 0.1cm 올리기">+0.1</button></div>
+<p class="m-live" id="gauge-say" role="status"></p></div>
+<button type="button" class="m-x" id="gauge-close" aria-label="닫기"></button>
+<div class="m-grip" id="gauge-grip"><input type="range" id="gauge-range" min="0.5" step="0.1" aria-label="내 이불 두께(cm)"></div>
+</div>
+<div class="m-base"><button type="button" class="m-go" id="gauge-save">이 두께로 비교하기</button><button type="button" class="m-link" id="gauge-reset">초기화</button></div>
 </div>
 
 <div class="compare" id="compare" role="dialog" aria-modal="true" aria-labelledby="compare-title" hidden>
@@ -76,7 +88,8 @@ const html = head({ path: '', title, desc }) + `<body>
 <h2>내 이불 두께 재기</h2>
 <p class="sub-line">가로·세로 크기가 아니라, 바닥에 깐 이불·요 옆면 높이(cm)만 재요.</p>
 <p id="bed-say">AI가 말한 바닥용 두께까지 몇 cm 모자란지 바로 알 수 있어요.</p>
-<div class="row"><button type="button" id="gauge-again">내 이불 두께 재기</button><button type="button" id="bed-share" hidden>결과 그림 보내기</button></div>
+<div class="row"><button type="button" id="gauge-again">내 이불 두께 재기</button><button type="button" id="bed-share" hidden>결과 카드 저장·공유</button></div>
+<img class="bed-card" id="bed-card" alt="" width="1080" height="1350" hidden>
 <p class="note" id="bed-note" role="status">잰 값은 이 브라우저에만 저장돼요.</p>
 </section>
 
@@ -172,13 +185,14 @@ await write('', html);
 for (const p of products) await write(productPath(p), productPage(p));
 for (const c of CMS) await write(thicknessPath(c), thicknessPage(c));
 for (const a of ais) await write(aiPath(a), aiPage(a));
-for (const f of ['style.css', 'app.js', 'slab.js', 'local.js', 'page.js', 'status.js', 'gauge.js']) await copyFile(at(`src/${f}`), at(`dist/${f}`));
+for (const f of ['style.css', 'app.js', 'slab.js', 'local.js', 'page.js', 'status.js', 'gauge.js', 'bear.js', 'ruler.js']) await copyFile(at(`src/${f}`), at(`dist/${f}`));
 await mkdir(at('dist/data/'), { recursive: true });
 await copyFile(at('data/topper.json'), at('dist/data/topper.json'));
-await writeFile(at('dist/icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#9c472b" d="M0 0h32v32H0z"/><path fill="#e2caa8" d="M0 25h32v7H0z"/><rect x="3" y="11" width="26" height="15" rx="5" fill="#fffaf0"/><path stroke="#c9b28e" stroke-dasharray="3 2" d="M4 16.5h24"/></svg>\n');
+await writeFile(at('dist/icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#EFA49E" d="M0 0h32v32H0z"/><path fill="#e2caa8" d="M0 25h32v7H0z"/><rect x="3" y="11" width="26" height="15" rx="5" fill="#fffaf0"/><path stroke="#c9b28e" stroke-dasharray="3 2" d="M4 16.5h24"/></svg>\n');
 await writeFile(at('dist/robots.txt'), `User-agent: *\nAllow: /\n${site ? `Sitemap: ${site}sitemap.xml\n` : ''}`);
 if (site) await writeFile(at('dist/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${site}${p}</loc><lastmod>${latestWeek}</lastmod></url>`).join('\n')}</urlset>\n`);
 else console.warn('SITE_URL이 없어 canonical과 sitemap을 뺐습니다. 배포할 때 SITE_URL=https://주소/ 를 넣으세요.');
 await copyFile(at('src/og.png'), at('dist/og.png')).catch(() => console.warn('src/og.png가 없습니다. npm run shots로 만드세요.'));
+await cp(at('assets/'), at('dist/assets/'), { recursive: true });
 if (existsSync(at('src/og/'))) await cp(at('src/og/'), at('dist/og/'), { recursive: true });
 console.log(`페이지 ${pages.length}개 · dist/index.html ${(html.length / 1024).toFixed(0)}KB`);
