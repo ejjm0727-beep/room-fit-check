@@ -81,6 +81,12 @@ try {
       await page.reload(); assert.ok(Math.abs(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))) - ppc) < 0.01);
       assert.equal(await page.locator('#scale').innerText(), '실물 크기'); await ctx.close(); pass(`${w}×${h}: 카드 ${side * 10}mm로 맞춘 값이 토퍼 cm에 그대로 쓰이고 저장됨`);
     }),
+    ...[[390, 664], [360, 740], [390, 844]].map(async ([w, h]) => {
+      const ctx = await browser.newContext(phone(w, h)), page = await ctx.newPage();
+      await page.route(/jsdelivr/, (r) => r.abort()); await page.goto(base);
+      const gap = await page.evaluate(() => document.querySelector('#topper').getBoundingClientRect().top - document.querySelector('.tag').getBoundingClientRect().bottom);
+      assert.ok(gap >= 0, `${w}×${h} 글꼴 없이 ${-gap}px 가림`); await ctx.close(); pass(`${w}×${h}: 웹 글꼴이 막혀도 8cm 토퍼가 글씨를 가리지 않음 (여유 ${gap.toFixed(0)}px)`);
+    }),
     (async () => {
       const { ctx, page } = await open(phone(390, 844), '?demo=error'); await page.locator('#retry').waitFor(); assert.match(await page.locator('#status').innerText(), /HTTP 503/);
       await page.goto(base + '?demo=empty'); await page.getByText('두께를 말한 답변이 없어요').waitFor(); assert.match(await page.locator('#said').innerText(), /안내가 없어요/);

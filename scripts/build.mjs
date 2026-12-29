@@ -63,7 +63,7 @@ ${site ? `<link rel="canonical" href="${site}">\n<meta property="og:url" content
 <p class="cm num"><span id="cm">8</span><small>cm</small></p>
 <p class="aside"><span id="scale">어림 크기</span><span class="hint">윗면을 끌어 보세요</span><span class="over" id="over" hidden></span></p>
 <p class="said" id="said">AI 안내 ${n}편 중 <b>${met(8)}편</b> 충족</p>
-<p class="src">출처: GenRank.com · <span>측정 주 ${firstWeek}~${latestWeek}</span><br>자체 분석, GenRank 공식 결과 아님 · <a href="${answersUrl}">원문 보기</a></p>
+<p class="src"><span>출처: GenRank.com</span><span class="week">측정 주 ${firstWeek}~${latestWeek}</span><i></i><span class="own">자체 분석, GenRank 공식 결과 아님</span><a href="${answersUrl}">원문 보기</a></p>
 </div>
 </div>
 <ul class="ruler" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<li style="--n:${i + 1}"><span>${i + 1}</span></li>`).join('')}</ul>
