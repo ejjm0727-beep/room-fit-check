@@ -15,8 +15,10 @@ const guess = () => {
   if (!matchMedia('(pointer:coarse)').matches) return 37.8;
   return Math.min(screen.width, screen.height) < 600 ? 60.4 : 52;
 };
+/* 휴대폰·태블릿·모니터의 실제 범위: 1mm에 2.0~7.0px */
+const LOW = 20, HIGH = 70;
 let fitted = Number(store.get('ppc')) || 0;
-if (!(fitted >= 25 && fitted <= 90)) fitted = 0;
+if (!(fitted >= LOW && fitted <= HIGH)) fitted = 0;
 let ppc = fitted || guess();
 
 const MIN = 5, MAX = 13;
@@ -100,24 +102,31 @@ $('range').addEventListener('input', (e) => setCm(Number(e.target.value)));
 $('mute').addEventListener('click', () => { muted = !muted; store.set('muted', muted ? '1' : '0'); draw(); if (!muted) tick(); });
 
 /* 신용카드로 실물 크기 맞추기. ISO/IEC 7810 ID-1: 85.60 × 53.98mm */
-let before = 0, side = 8.56, scrolled = 0;
+const TALL = 8.56, FLAT = 5.398;
+let before = 0, side = TALL, turned = false, scrolled = 0;
+/* 아래 기준선에서 화면 위 끝까지, 선이 올라갈 수 있는 높이(px) */
+const reach = () => $('fit').clientHeight - parseFloat(getComputedStyle($('card')).bottom) - parseFloat(getComputedStyle($('rail')).paddingTop);
 function drawFit() {
-  root.style.setProperty('--ppc', ppc + 'px');
-  $('card').style.height = side * ppc + 'px';
-  $('card').style.width = (side === 8.56 ? 5.398 : 8.56) * ppc + 'px';
-  const r = $('fit-range');
-  r.min = Math.min(guess() * 0.75, ppc); r.max = Math.max(guess() * 1.3, ppc); r.value = ppc;
-  r.style.setProperty('--p', ((ppc - r.min) / (r.max - r.min)) * 100 + '%');
+  const top = reach(), h = Math.min(side * ppc, top), r = $('fit-range'), sane = ppc >= LOW && ppc <= HIGH;
+  $('card').style.height = h + 'px';
+  $('card').style.width = (side === TALL ? FLAT : TALL) * ppc + 'px';
+  r.min = Math.min(guess() * 0.7 * side, h); r.max = top; r.value = h;
+  r.style.width = $('track').clientHeight + 'px';
+  r.style.setProperty('--p', ((h - r.min) / (r.max - r.min)) * 100 + '%');
+  $('fit-how').textContent = sane
+    ? (side === TALL ? '카드를 세로로 세워 아래 선에 대세요' : '카드를 가로로 눕혀 아래 선에 대세요. 왼쪽으로 나가도 괜찮아요')
+    : ppc < LOW ? '선이 카드보다 너무 낮아요' : side === FLAT ? '선이 너무 높아요. 카드를 세웠다면 아래 버튼을 눌러 주세요' : '선이 카드보다 너무 높아요';
+  $('fit-how').classList.toggle('bad', !sane);
+  $('fit-save').disabled = !sane;
+  $('fit-turn').textContent = side === TALL ? '가로로 눕혀 맞추기 (54mm)' : '세로로 세워 맞추기 (85.6mm)';
 }
-/* 세운 카드가 버튼 아래에 다 들어가지 않는 화면에서는 카드를 눕혀 짧은 변으로 잰다 */
+/* 세운 카드가 기본. 화면이 카드보다 짧아 아예 불가능할 때만 눕힌 카드로 시작한다 */
 function layFit() {
-  const room = $('fit').clientHeight - $('fit-top').offsetHeight - parseFloat(getComputedStyle($('card')).bottom);
-  side = room < 8.56 * ppc + 32 ? 5.398 : 8.56;
-  $('fit-text').textContent = side === 8.56 ? '세운 카드의 위쪽 끝에 선을 맞추세요' : '눕힌 카드의 위쪽 끝에 선을 맞추세요';
+  if (!turned) side = TALL * ppc + 4 > reach() ? FLAT : TALL;
   drawFit();
 }
 $('fit-open').addEventListener('click', () => {
-  before = ppc; scrolled = scrollY;
+  before = ppc; turned = false; scrolled = scrollY;
   document.body.classList.add('fitting');
   Object.assign(document.body.style, { position: 'fixed', top: -scrolled + 'px', left: 0, right: 0, overflow: 'hidden' });
   $('fit').hidden = false;
@@ -131,15 +140,17 @@ const closeFit = () => {
   draw(true); $('fit-open').focus({ preventScroll: true });
 };
 const cancelFit = () => { ppc = before; closeFit(); };
-const setPpc = (v) => { ppc = Math.min(90, Math.max(25, v)); drawFit(); };
-drag($('card-edge'), (y0) => { const p0 = ppc; return (y) => setPpc(p0 + (y0 - y) / side); });
-$('fit-range').addEventListener('input', (e) => setPpc(Number(e.target.value)));
-$('fit-less').addEventListener('click', () => setPpc(ppc - 0.25));
-$('fit-more').addEventListener('click', () => setPpc(ppc + 0.25));
-$('fit-save').addEventListener('click', () => { fitted = ppc; store.set('ppc', ppc); closeFit(); });
+const setLine = (h) => { turned = true; ppc = Math.min(reach(), Math.max(LOW * side, h)) / side; drawFit(); };
+const line = () => Math.min(side * ppc, reach());
+drag($('card-edge'), (y0) => { const h0 = line(); return (y) => setLine(h0 + y0 - y); });
+$('fit-range').addEventListener('input', (e) => setLine(Number(e.target.value)));
+$('fit-less').addEventListener('click', () => setLine(line() - 1));
+$('fit-more').addEventListener('click', () => setLine(line() + 1));
+$('fit-turn').addEventListener('click', () => { turned = true; side = side === TALL ? FLAT : TALL; ppc = before; drawFit(); });
+$('fit-save').addEventListener('click', () => { ppc = line() / side; fitted = ppc; store.set('ppc', ppc); closeFit(); });
 $('fit-cancel').addEventListener('click', cancelFit);
 /* iOS는 주소창 때문에 화면이 열린 뒤에야 높이가 정해진다. 바뀔 때마다 다시 놓는다 */
-if (window.ResizeObserver) { const seen = new ResizeObserver(() => { if (!$('fit').hidden) layFit(); }); seen.observe($('fit')); seen.observe($('fit-top')); }
+if (window.ResizeObserver) new ResizeObserver(() => { if (!$('fit').hidden) layFit(); }).observe($('fit'));
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('fit').hidden) cancelFit(); });
 
 document.addEventListener('click', (e) => {

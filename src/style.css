@@ -93,23 +93,28 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--acc
   .week::before,.own::after{content:none}
 }
 
-/* 신용카드 맞추기: 메인 화면을 숨기고 그 위를 불투명하게 덮는다 */
+/* 신용카드 맞추기: 메인 화면을 숨기고 그 위를 불투명하게 덮는다.
+   조작은 오른쪽 세로 줄에만 두어 위쪽 선이 화면 끝까지 올라간다 */
 .fitting .room,.fitting main{visibility:hidden}
-.fit{--b:calc(env(safe-area-inset-bottom,0px) + 14px);position:fixed;inset:0;z-index:9999;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#f7f5f0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.fit-top{position:relative;z-index:1;max-width:520px;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 16px) 0 calc(env(safe-area-inset-left,0px) + 16px)}
-.fit-top p{font-size:16px;line-height:24px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
-.fine{display:flex;align-items:center;gap:12px;margin-top:6px}
-.fine button{flex:none;width:48px;padding:0;font-size:20px;background:#ebe6dc}
-.fit-top .row{margin-top:6px}
-.fit-top .row button{background:#ebe6dc}
-.fit-top .row .save{flex:2;background:var(--ink);color:#fff}
-.card{position:absolute;left:calc(env(safe-area-inset-left,0px) + 14px);bottom:var(--b);border-top:2px solid var(--accent);background:#ecdfcb}
-/* 움직이지 않는 왼쪽·아래 기준선. 화면 끝까지 이어진다 */
-.card::before{content:"";position:absolute;left:-2px;bottom:-2px;width:100vw;height:2px;background:var(--ink)}
+.fit{--b:calc(env(safe-area-inset-bottom,0px) + 14px);--rail:60px;position:fixed;inset:0;z-index:9999;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#f7f5f0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.card{position:absolute;left:calc(env(safe-area-inset-left,0px) + 6px);bottom:var(--b);max-width:calc(100% - var(--rail) - 8px);border-top:2px solid var(--accent);background:#ecdfcb}
+/* 움직이지 않는 왼쪽·아래 기준선 */
+.card::before{content:"";position:absolute;left:-2px;right:0;bottom:-2px;height:2px;background:var(--ink)}
 .card::after{content:"";position:absolute;left:-2px;bottom:-2px;width:2px;height:calc(100% + 4px);background:var(--ink)}
-.card span{position:absolute;left:18px;bottom:20px;font-size:14px;font-weight:500;color:#5d4632;white-space:nowrap}
-.card i{position:absolute;left:0;right:0;top:-24px;height:52px;cursor:ns-resize;touch-action:none}
-.card i::before{content:"";position:absolute;top:36px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#c4a98a}
+.card i{position:absolute;left:0;right:0;top:-26px;height:64px;cursor:ns-resize;touch-action:none}
+.card i::before{content:"";position:absolute;top:38px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#c4a98a}
+.fit-say{position:absolute;left:calc(env(safe-area-inset-left,0px) + 22px);right:calc(var(--rail) + 14px);bottom:calc(var(--b) + 14px);pointer-events:none}
+.fit-say p{font-size:17px;line-height:24px;font-weight:600;letter-spacing:-.02em}
+.fit-say .fit-how{margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:#5d4632}
+.fit-say .bad{font-weight:600;color:#8a3a20}
+.fit-say button{pointer-events:auto;margin-top:8px;padding:0 14px;font-size:14px;background:#fbf6ec}
+.rail{position:absolute;right:0;top:0;bottom:var(--b);width:var(--rail);padding:calc(env(safe-area-inset-top,0px) + 8px) 6px 0 6px;display:flex;flex-direction:column;gap:8px}
+.rail button{flex:none;width:48px;min-height:48px;padding:0;font-size:14px;line-height:1.25;background:#e8e2d7}
+.rail .step{font-size:22px}
+.rail .save{min-height:60px;background:var(--ink);color:#fff}
+.rail .save:disabled{background:#d9d3c8;color:#6b6157;cursor:default}
+.track{position:relative;flex:1;min-height:60px}
+.track input{position:absolute;left:24px;top:50%;width:100px;height:48px;transform:translate(-50%,-50%) rotate(-90deg);touch-action:none}
 
 /* 아래 이어지는 글 */
 main{max-width:680px;margin:0 auto;padding:0 24px 80px}

@@ -70,12 +70,15 @@ ${site ? `<link rel="canonical" href="${site}">\n<meta property="og:url" content
 </div>
 
 <div class="fit" id="fit" role="dialog" aria-modal="true" aria-labelledby="fit-text" hidden>
-<div class="fit-top" id="fit-top">
-<p id="fit-text"></p>
-<div class="fine"><button type="button" id="fit-less" aria-label="조금 작게">−</button><input type="range" id="fit-range" step="0.05" aria-label="카드 크기 맞추기"><button type="button" id="fit-more" aria-label="조금 크게">+</button></div>
-<div class="row"><button type="button" id="fit-cancel">닫기</button><button type="button" class="save" id="fit-save">맞춤 완료</button></div>
+<div class="card" id="card"><i id="card-edge"></i></div>
+<div class="fit-say"><p id="fit-text">카드 위쪽 끝에 선을 맞추세요</p><p class="fit-how" id="fit-how" role="status"></p><button type="button" id="fit-turn"></button></div>
+<div class="rail" id="rail">
+<button type="button" id="fit-cancel">닫기</button>
+<button type="button" class="step" id="fit-more" aria-label="선 조금 올리기">+</button>
+<div class="track" id="track"><input type="range" id="fit-range" step="0.5" aria-label="위쪽 선 높이"></div>
+<button type="button" class="step" id="fit-less" aria-label="선 조금 내리기">−</button>
+<button type="button" class="save" id="fit-save">맞춤<br>완료</button>
 </div>
-<div class="card" id="card"><i id="card-edge"></i><span>카드를 왼쪽 아래 선에 대세요</span></div>
 </div>
 
 <main>
