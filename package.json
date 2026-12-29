@@ -14,7 +14,9 @@
     "curate": "node scripts/curate.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check-ui.mjs",
-    "shots": "node scripts/check-ui.mjs --shots && node scripts/build.mjs"
+    "shots": "node scripts/check-ui.mjs --shots && node scripts/og.mjs --all && node scripts/build.mjs",
+    "weekly": "node scripts/weekly.mjs",
+    "og": "node scripts/og.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.1"

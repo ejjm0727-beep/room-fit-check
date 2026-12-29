@@ -1,0 +1,55 @@
+# 매주 월요일 10:17(한국 시간)에 새 측정 주를 받아 다시 만들고 배포한다.
+# 필요한 것: Settings > Secrets and variables > Actions의 GENRANK_API_KEY
+name: weekly
+on:
+  schedule:
+    - cron: '17 1 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: 새 측정 주 받기
+        run: npm run weekly
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npx playwright install --with-deps chromium
+      - name: 빌드
+        run: npm run build && npm run og && npm run build
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+      - run: npm test
+      - run: npm run check
+      # 정리한 표와 공유 그림만 저장한다. data/cache/의 API 원본은 .gitignore로 막혀 있고, 여기서 한 번 더 확인한다.
+      - name: 정리한 자료 저장
+        run: |
+          if git diff --quiet -- data/topper.json; then echo '새 주가 없어 저장할 것이 없습니다.'; exit 0; fi
+          git add data/topper.json src/og.png src/og
+          if git diff --cached --name-only | grep -E '^data/(cache|step0)/|\.env'; then echo '원본이나 키 파일은 올리지 않습니다.'; exit 1; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "GenRank $(node -p "JSON.parse(require('fs').readFileSync('data/topper.json')).latestWeek") 주 자료 추가"
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5

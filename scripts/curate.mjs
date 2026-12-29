@@ -1,13 +1,10 @@
 // 캐시된 토퍼 답변 10주치를 읽고 손으로 가려낸 표를 원문과 대조해 data/topper.json을 만든다.
 // 인용문이 원문에 글자 그대로 없으면 멈춘다. API는 부르지 않는다.
 import fs from 'node:fs';
-import { clean } from './topper.mjs';
+import { MODEL as AI, norm } from './auto.mjs';
 export const SLUG = 'home-mattresses-best-topper';
 const WEEKS = ['2026-12-27', '2026-12-20', '2026-12-13', '2026-12-06', '2026-11-29', '2026-11-22', '2026-11-15', '2026-11-08', '2026-11-01', '2026-10-25'];
-const MODEL = {
-  C: ['claude-', 'Claude'], G: ['gemini-', 'Gemini'], O: ['gpt-', 'GPT'], A: ['google-ai-overview', 'Google AI Overviews'],
-  I: ['google-ai-mode', 'Google AI Mode'], T: ['naver-ai-mode', 'Naver AI Tab'], B: ['naver-ai-overview', 'Naver AI Briefing'], P: ['bing-copilot', 'Bing Copilot'],
-};
+const MODEL = AI;
 // 맨바닥에 깔 때의 최소 두께를 숫자로 안내한 답. 한 답에 여러 기준이 있으면 가장 낮은 값 하나.
 // 제품 하나의 두께 설명이나 "보통 ~ 정도로 나온다"는 시중 설명은 세지 않는다.
 const GUIDES = [
@@ -67,7 +64,24 @@ const PRODUCTS = [
   ['휴도 제주', [13, 13], '휴도 편안한 제주 13cm 라텍스 본넬 스프링 바닥 3단 접이식 매트리스 토퍼 MS', ...['12-20', '12-13', '12-06', '11-22', '10-25'].map((w) => [w, 'T', '제주 13cm 라텍스'])],
 ];
 
-const norm = (s) => clean(s).replace(/\*\*/g, '').replace(/\\([()\-])/g, '$1').replace(/\s+/g, ' ');
+// 제품별 페이지 주소. 한 번 정하면 바꾸지 않는다.
+const PAGE = {
+  '024홈 국민토퍼 5cm': '024home-5cm',
+  '아토앤알로 빌리프': 'atoandalo-believe',
+  '소닉슬립 천연 라텍스': 'sonicsleep-latex',
+  '더릭스홈 7존': 'thericshome-7zone',
+  '수니홈 3단 접이식': 'sunihome-3fold',
+  '센스맘 베이직': 'sensemom-basic',
+  '하벤홈 구르미': 'havenhome-gureumi',
+  '아라홈 3단 접이식': 'arahome-3fold',
+  '아망떼 세미마이크로': 'amante-semimicro',
+  '024홈 국민토퍼 8cm': '024home-8cm',
+  '탑토퍼 하드': 'toptopper-hard',
+  '삼분의일 바닥 토퍼': 'samboonuiil-floor',
+  '작은쉼터 바닥토퍼': 'jageunswimteo-floor',
+  '프로젝트슬립 퍼펙션': 'projectsleep-perfection',
+  '휴도 제주': 'hyudo-jeju',
+};
 const cache = {};
 const load = (w) => cache[w] ??= JSON.parse(fs.readFileSync(new URL(`../data/cache/2026-${w}/questions/${SLUG}.json`, import.meta.url)));
 let checked = 0;
@@ -82,14 +96,18 @@ const products = PRODUCTS.map(([short, [min, max], name, ...seen]) => {
   if (!name.includes('바닥')) throw new Error(`이름에 바닥이 없음: ${name}`);
   if (!seen.some(([w, m]) => { try { must(w, m, name); return true; } catch { return false; } })) throw new Error(`상품명이 원문에 없음: ${name}`);
   for (const s of seen) must(...s);
-  return { short, name, min, max, bedToo: name.includes('침대'), seen: seen.map(([w, m, quote]) => ({ week: `2026-${w}`, ai: MODEL[m][1], quote })) };
+  if (!PAGE[short]) throw new Error(`페이지 주소가 없음: ${short}`);
+  return { slug: PAGE[short], short, name, min, max, bedToo: name.includes('침대'), seen: seen.map(([w, m, quote]) => ({ week: `2026-${w}`, ai: MODEL[m][1], quote })) };
 });
 const answers = WEEKS.map((w) => ({ week: w, answers: load(w.slice(5)).responses.length }));
 const data = {
   source: 'GenRank.com', question: load('12-27').question.text, slug: SLUG, url: `https://www.genrank.com/ko-kr/q/${SLUG}`,
   latestWeek: WEEKS[0], firstWeek: WEEKS.at(-1), weeks: answers, totalAnswers: answers.reduce((a, b) => a + b.answers, 0), guides, products,
 };
-fs.writeFileSync(new URL('../data/topper.json', import.meta.url), JSON.stringify(data, null, 1) + '\n');
+const out = new URL('../data/topper.json', import.meta.url);
+const old = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out)) : null;
+if (old?.latestWeek > WEEKS[0]) throw new Error(`이미 ${old.latestWeek} 주까지 자동으로 담겨 있습니다. 그 주 답변을 받아 읽고 위 표에 더한 뒤 다시 실행하세요.`);
+fs.writeFileSync(out, JSON.stringify(data, null, 1) + '\n');
 const at = (t) => guides.filter((g) => g.cm <= t).length;
 console.log(`원문 대조 ${checked}건 통과 · 답변 ${data.totalAnswers}편 · 안내 ${guides.length}편`);
 console.log([5, 6, 7, 7.5, 8, 9, 10, 11, 12].map((t) => `${t}cm ${at(t)}/${guides.length}`).join(' · '));

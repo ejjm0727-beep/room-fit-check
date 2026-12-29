@@ -1,22 +1,19 @@
 // dist/를 띄워 Playwright Chromium으로 검사한다. --shots를 붙이면 스크린샷과 공유 그림도 만든다.
-import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-const dist = new URL('../dist/', import.meta.url), shots = process.argv.includes('--shots');
-const TYPE = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', png: 'image/png' };
-const server = createServer(async (q, r) => {
-  const p = new URL(q.url, 'http://x').pathname.slice(1) || 'index.html';
-  try { const b = await readFile(new URL(p, dist)); r.writeHead(200, { 'content-type': TYPE[p.split('.').pop()] ?? 'text/plain' }); r.end(b); } catch { r.writeHead(404); r.end(); }
-}).listen(0);
-await new Promise((r) => server.once('listening', r));
-const base = `http://localhost:${server.address().port}/`;
+import { serve } from './serve.mjs';
+const shots = process.argv.includes('--shots');
+const { base, close } = await serve();
+const data = JSON.parse(await readFile(new URL('../data/topper.json', import.meta.url)));
+const N = data.guides.length, met = (t) => data.guides.filter((g) => g.cm <= t).length;
+const said = (t) => new RegExp(`${N}편 중 ${met(t)}편`);
 const browser = await chromium.launch();
 const phone = (w, h, extra = {}) => ({ viewport: { width: w, height: h }, screen: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 1000, deviceScaleFactor: 2, ...extra });
 let ok = 0;
 const pass = (t) => { ok++; console.log('통과', t); };
 const open = async (opt, path = '') => {
-  const ctx = await browser.newContext(opt), page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext(opt); ctx.setDefaultTimeout(8000); const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(base + path); await page.evaluate(() => document.fonts.ready);
   return { ctx, page, errors };
@@ -29,16 +26,16 @@ try {
     const { ctx, page, errors } = await open(phone(w, h));
     await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
     const spots = [];
-    for (const cm of [5, 8, 13]) {
+    for (const cm of [5, 8, 12.5, 13]) {
       await page.locator('#range').fill(String(cm));
       const m = await page.evaluate(() => {
         const vis = (e) => { const r = e.getBoundingClientRect(); return r.width && r.height ? r : null; };
         const R = (s) => document.querySelector(s).getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
         return {
           over: document.documentElement.scrollWidth - innerWidth,
-          small: [...document.querySelectorAll('button,summary,input,.go,.meta a,.src a')].filter((e) => { const r = vis(e); return r && r.height < 43.5; }).map((e) => (e.id || e.className || e.textContent) + ' ' + vis(e).height),
-          font: Math.min(...[...document.querySelectorAll('input')].map((e) => parseFloat(getComputedStyle(e).fontSize))),
-          clash: hit(R('.tag'), R('.controls')) || hit(R('header'), R('.controls')) || hit(R('.tag'), R('header')),
+          small: [...document.querySelectorAll('button,summary,input,select,.go,.find,.name,.shops a,.acts a,.chips a,.meta a,.src a')].filter((e) => { const r = vis(e); return r && r.height < 43.5; }).map((e) => (e.id || e.className || e.textContent) + ' ' + vis(e).height),
+          font: Math.min(...[...document.querySelectorAll('input,select')].map((e) => parseFloat(getComputedStyle(e).fontSize))),
+          clash: hit(R('.tag'), R('.controls')) || hit(R('header'), R('.controls')) || hit(R('.tag'), R('header')) || hit(R('.find'), R('.controls')) || hit(R('.find'), R('header')) || hit(R('#press'), R('.src')) || hit(R('#press'), R('#cm')) || hit(R('#press'), R('.aside')) || hit(R('#press'), R('#fit-open')),
           low: document.querySelector('#topper').innerText.trim() !== '' || !!document.querySelector('#topper button, #topper input, #topper a'),
           tag: [R('.tag').top, R('.tag').left, R('.src').bottom], gap: R('#topper').top - R('.tag').bottom, wide: R('#topper').width / innerWidth,
           slab: Math.abs(document.querySelector('#topper svg path[data-p="hem"]').getBoundingClientRect().bottom - R('#topper').bottom) < 6,
@@ -51,19 +48,19 @@ try {
       assert.ok(m.font >= 16, `${w} 입력 글자 ${m.font}`); assert.ok(!m.clash && !m.low, `${w}×${h} ${cm}cm 겹침 ${JSON.stringify(m)}`); spots.push(m.tag); assert.ok(m.wide > 0.92, `토퍼 폭 ${m.wide}`); assert.ok(m.slab); if (cm <= 8 && h >= 660) assert.ok(m.gap >= 0, `${w}×${h} ${cm}cm 토퍼가 글씨를 ${-m.gap}px 가림`);
       assert.ok(m.h1 < 1.5, `${w} 제목이 두 줄`); assert.equal(m.split, 0, '눈금 숫자가 두 줄'); assert.deepEqual(m.cut, [], `${w} 잘린 글자`);
     }
-    assert.deepEqual(spots[0], spots[1], '두께에 따라 글씨가 움직임'); assert.deepEqual(errors, []); await ctx.close(); pass(`${w}×${h}: 넘침 0, 터치 44px, 겹침 0, 콘솔 오류 0`);
+    assert.deepEqual(new Set(spots.map(String)).size, 1, `${w}×${h} 두께에 따라 글씨가 움직임 ${spots.join(' / ')}`); assert.deepEqual(errors, []); await ctx.close(); pass(`${w}×${h}: 넘침 0, 터치 44px, 겹침 0, 콘솔 오류 0`);
   }));
   await Promise.all([
     (async () => {
       const { ctx, page } = await open(phone(390, 844));
-      assert.ok(Math.abs(await slabCm(page) - 8) < 0.02); assert.match(await page.locator('#said').innerText(), /33편 중 19편/);
+      assert.ok(Math.abs(await slabCm(page) - 8) < 0.02); assert.match(await page.locator('#said').innerText(), said(8));
       for (const v of [5, 13, 8]) { await page.locator('#range').fill(String(v)); const d = await drawnCm(page); assert.ok(Math.abs(d - v) < 0.03, `${v}cm가 ${d}cm로 그려짐`); }
       const b = await page.locator('#edge').boundingBox();
       await page.mouse.move(195, b.y + 20); await page.mouse.down(); await page.mouse.move(195, b.y + 20 - 60.4 * 2, { steps: 8 }); await page.mouse.up();
-      assert.equal(await page.locator('#cm').innerText(), '10'); assert.match(await page.locator('#said').innerText(), /32편/);
-      assert.match(await page.locator('#memo').innerText(), /10cm.*32편/); await page.reload(); assert.equal(await page.locator('#cm').innerText(), '10');
+      assert.equal(await page.locator('#cm').innerText(), '10'); assert.match(await page.locator('#said').innerText(), said(10));
+      assert.match(await page.locator('#memo').innerText(), new RegExp(`10cm.*${met(10)}편`)); await page.reload(); assert.equal(await page.locator('#cm').innerText(), '10');
       await page.locator('#range').focus(); await page.keyboard.press('ArrowLeft'); assert.equal(await page.locator('#cm').innerText(), '9.5');
-      await page.locator('[data-cm="7"]').first().click(); assert.equal(await page.locator('#cm').innerText(), '7'); assert.match(await page.locator('#said').innerText(), /10편/);
+      await page.locator('#thin summary').click(); await page.locator('#thin [data-cm="7"]').first().click(); assert.equal(await page.locator('#cm').innerText(), '7'); assert.match(await page.locator('#said').innerText(), said(7));
       const lid = () => page.evaluate(() => { const p = document.querySelector('#topper svg > path[data-p="out"]'); let y = -1e9; for (let i = 0; i <= 200; i++) { const q = p.getPointAtLength(i * 1.4); if (q.x > 120 && q.x < 230) y = Math.max(y, q.y); } return y; });
       await page.waitForTimeout(700); const rest = await lid(), t = await page.locator('#topper').boundingBox();
       await page.mouse.move(180, t.y + 150); await page.mouse.down(); await page.waitForTimeout(350); const down = await lid(); await page.mouse.up(); await page.waitForTimeout(1500); const back = await lid();
@@ -123,10 +120,71 @@ try {
     })(),
     (async () => {
       const { ctx, page } = await open(phone(390, 844), '?demo=error'); await page.locator('#retry').waitFor(); assert.match(await page.locator('#status').innerText(), /HTTP 503/);
-      await page.goto(base + '?demo=empty'); await page.getByText('두께를 말한 답변이 없어요').waitFor(); assert.match(await page.locator('#said').innerText(), /안내가 없어요/);
-      await page.goto(base + '?demo=slow'); await page.getByText('확인이 늦어지고 있어요').waitFor({ timeout: 4500 }); await page.getByText('까지 담겨 있어요').waitFor({ timeout: 5000 });
-      await page.route('**/topper.json', (r) => r.fulfill({ status: 500 })); await page.goto(base); await page.getByText('HTTP 500').waitFor(); await page.unroute('**/topper.json'); await page.locator('#retry').click(); await page.getByText('까지 담겨 있어요').waitFor();
-      await ctx.close(); pass('빈 결과·느림·오류 안내, 실제 HTTP 500과 다시 확인');
+      await page.goto(base + '?demo=empty'); await page.getByText('두께를 말한 답변이 없어요').waitFor(); assert.ok(await page.locator('#retry').isVisible()); assert.match(await page.locator('#said').innerText(), /안내가 없어요/);
+      await page.goto(base + '?demo=slow'); await page.getByText('응답이 늦어지고 있어요').waitFor({ timeout: 4500 }); await page.getByText('까지 담겨 있어요').waitFor({ timeout: 5000 });
+      await page.route('**/topper.json', (r) => r.fulfill({ status: 500 })); await page.goto(base); await page.getByText('HTTP 500').waitFor(); 
+      assert.ok(await page.evaluate(() => { const r = document.querySelector('#status').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight && scrollY === 0; }), '오류 안내가 첫 화면에 안 보임');
+      await page.unroute('**/topper.json'); await page.locator('#retry').click(); await page.getByText('까지 담겨 있어요').waitFor();
+      const alter = (f) => page.route('**/topper.json', (r) => r.fulfill({ json: f(structuredClone(data)) }));
+      await alter((d) => ({ ...d, guides: [] })); await page.goto(base); await page.getByText('두께를 말한 답변이 없어요').waitFor(); await page.unroute('**/topper.json');
+      await alter((d) => ({ ...d, latestWeek: '2099-01-04' })); await page.goto(base); await page.getByText('2099-01-04 주 자료가 올라왔어요').waitFor(); assert.equal(await page.locator('#retry').innerText(), '새로 고치기'); await page.unroute('**/topper.json');
+      await page.route('**/topper.json', (r) => r.fulfill({ body: '{깨짐' })); await page.goto(base); await page.getByText('자료가 깨짐').waitFor(); await page.unroute('**/topper.json');
+      await page.route('**/topper.json', (r) => r.abort()); await page.goto(base); await page.getByText('연결 안 됨').waitFor(); assert.ok(await page.locator('.rows .name').count() >= data.products.length);
+      await ctx.close(); pass('불러오는 중·느림·빈 결과·새 주 안내, 실제 HTTP 500·끊김·깨진 자료와 다시 시도');
+    })(),
+    (async () => {
+      const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q);
+      const gap = () => page.evaluate(() => { const p = document.querySelector('#topper svg > path[data-p="out"]'), W = innerWidth; let y = -1e9; for (let i = 0; i <= 300; i++) { const q = p.getPointAtLength(i * 3); if (q.x > W * .3 && q.x < W * .7 && q.y < -2) y = Math.max(y, q.y); } return -y / parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc')); });
+      const left = {};
+      for (const v of [5, 8, 13]) {
+        await $('#range').fill(String(v)); await page.waitForTimeout(900); const b = await $('#press').boundingBox();
+        await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.waitForTimeout(900); left[v] = await gap();
+        assert.match(await $('#feel').innerText(), new RegExp(`${v}cm면[\\s\\S]*${N}편 중 ${met(v)}편 통과[\\s\\S]*참고용[\\s\\S]*실측값이 아니에요`)); await page.mouse.up(); await page.waitForTimeout(1600);
+      }
+      assert.ok(left[5] < 0.8 && Math.abs(left[8] - 3.6) < 0.2 && Math.abs(left[13] - 8.6) < 0.2, `남은 두께 ${JSON.stringify(left)}`);
+      await page.waitForTimeout(1500); assert.ok(Math.abs(await gap() - 13) < 0.15, '누른 뒤 돌아오지 않음'); await $('#feel').waitFor({ state: 'hidden' });
+      await $('#range').fill('5'); await page.waitForTimeout(700); const t = await $('#topper').boundingBox();
+      await page.mouse.move(150, t.y + 30); await page.mouse.down(); await page.waitForTimeout(900); assert.ok(await gap() < 0.8, '윗면을 꾹 눌러도 안 꺼짐'); assert.ok(await $('#feel').isVisible()); await page.mouse.up();
+      await $('#press').focus(); await page.keyboard.press('Enter'); assert.ok(await $('#feel').isVisible()); assert.equal(await $('#cm').innerText(), '5'); assert.deepEqual(errors, []);
+      await ctx.close(); pass(`꾹 눌러 보기: 남은 두께 5cm→${left[5].toFixed(1)}, 8cm→${left[8].toFixed(1)}, 13cm→${left[13].toFixed(1)}, 버튼·윗면·키보드 모두 동작`);
+    })(),
+    (async () => {
+      const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q);
+      const nums = (await $('#find').innerText()).match(/(\d+)개 중 (\d+)개\((\d+)%\)가[\s\S]*?([\d.]+)cm 미달/).slice(1).map(Number), want = data.products.filter((p) => p.max < nums[3]).length;
+      assert.deepEqual(nums.slice(0, 3), [data.products.length, want, Math.round(want / data.products.length * 100)]);
+      assert.equal(await $('#thin').getAttribute('open'), null); await $('#find').click(); await page.waitForTimeout(900);
+      assert.equal(await $('#thin li:visible').count(), want); assert.equal(await $('#thin li .meta a[href*="genrank.com"]').count(), want); assert.ok((await $('#thin-title').boundingBox()).y < 80);
+      assert.ok(await $('#compare-open').isDisabled());
+      for (const i of [0, want]) await $('.pick').nth(i).click();
+      await $('#own-name').fill(shots ? '보고 있는 토퍼' : '<b>내가 본</b> 토퍼'); await $('#own-cm').selectOption('9.5'); await $('#own button').click();
+      await $('#picks input').first().fill('배송 3일'); await page.reload();
+      assert.equal(await $('#picks > li').count(), 3); assert.equal(await $('#picks input').first().inputValue(), '배송 3일'); assert.equal(await $('#picks b').count(), 0); assert.equal(await $('.pick[aria-pressed=true]').count(), 2);
+      assert.match(await $('#picks a').first().getAttribute('href'), /^https:\/\/search\.shopping\.naver\.com\/search\/all\?query=[\w%]+$/);
+      await $('#compare-open').click(); const ppc = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc')));
+      const hs = await page.evaluate(() => [...document.querySelectorAll('#stack li')].map((e) => [parseFloat(e.querySelector('b').textContent), e.getBoundingClientRect().height, Math.round(e.getBoundingClientRect().bottom)]));
+      assert.ok(hs.length >= 2); for (const [c, h] of hs) assert.ok(Math.abs(h - c * ppc) < 0.5, `${c}cm 비교 높이`); assert.equal(new Set(hs.map((h) => h[2])).size, 1); assert.ok(hs[0][2] <= 844);
+      if (shots) await page.screenshot({ path: new URL('../docs/screenshots/8-compare.png', import.meta.url).pathname });
+      await page.keyboard.press('Escape'); assert.ok(await $('#compare').isHidden()); await $('#picks .acts button').first().click(); assert.equal(await $('#picks > li').count(), 2);
+      await page.locator('#range').fill('10'); assert.equal(decodeURIComponent(await $('#naver').getAttribute('href')).split('=')[1], '바닥 토퍼 10cm'); assert.equal(decodeURIComponent(await $('#coupang').getAttribute('href')), 'https://www.coupang.com/np/search?q=바닥 토퍼 10cm');
+      const [file] = await Promise.all([page.waitForEvent('download'), $('#remind').click()]), ics = await readFile(await file.path(), 'utf8'), at = ics.match(/DTSTART:(\d{4})(\d\d)(\d\d)T020000Z/);
+      const d = new Date(Date.UTC(+at[1], at[2] - 1, +at[3])); assert.equal(d.getUTCDay(), 1); assert.ok(d - Date.now() < 8 * 864e5 && d > Date.now() - 864e5); assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75)); assert.ok(!ics.includes('@gmail'));
+      await page.evaluate(() => localStorage.setItem('week', '2026-01-04')); await page.reload(); assert.match(await $('#since').innerText(), /2026-01-04/);
+      await page.evaluate(() => localStorage.setItem('picks', '{깨짐')); await page.reload(); assert.ok(await $('#picks-none').isVisible()); assert.deepEqual(errors, []);
+      await ctx.close(); pass('첫 화면 발견 → 목록 펼침, 후보 담기·메모·직접 입력·겹쳐 비교, 쇼핑 검색, 월요일 .ics, 지난 방문 안내');
+    })(),
+    (async () => {
+      const paths = [...data.products.map((p) => `products/${p.slug}/`), ...Array.from({ length: 9 }, (_, i) => `thickness/${i + 5}cm/`)], seen = { title: new Set(), desc: new Set() };
+      const { ctx, page, errors } = await open(phone(390, 844)); const linked = await page.evaluate(() => [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href')));
+      for (const p of paths) {
+        assert.ok(linked.includes(p), `메인에서 ${p}로 가는 링크 없음`);
+        await page.goto(base + p);
+        const m = await page.evaluate(() => ({ title: document.title, desc: document.querySelector('meta[name=description]').content, over: document.documentElement.scrollWidth - innerWidth, source: document.body.innerText.includes('출처: GenRank.com') && document.body.innerText.includes('GenRank 공식 결과 아님'), gen: document.querySelectorAll('a[href*="genrank.com"]').length, small: [...document.querySelectorAll('button,summary,.go,.crumb a,.chip,.shops a,.chips a,.links a,.meta a')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 43.5).map((e) => e.className || e.textContent), slab: document.querySelector('#topper svg path[data-p="out"]').getBBox().height / parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc')), cm: +document.querySelector('#topper').dataset.cm, bad: [...document.querySelectorAll('a[href^="../"]')].map((a) => a.href) }));
+        assert.equal(m.over, 0, p); assert.ok(m.source && m.gen >= 1, p); assert.deepEqual(m.small, [], p); assert.ok(Math.abs(m.slab - m.cm) < 0.03, `${p} ${m.slab}`); seen.title.add(m.title); seen.desc.add(m.desc);
+        for (const u of new Set(m.bad)) if (!open[u]) { open[u] = 1; assert.equal((await page.request.get(u)).status(), 200, `${p} → ${u}`); }
+      }
+      assert.equal(seen.title.size, paths.length); assert.equal(seen.desc.size, paths.length); assert.deepEqual(errors, []);
+      await page.goto(base + `products/${data.products[0].slug}/`); await page.locator('.pick').click(); await page.goto(base); assert.equal(await page.locator('#picks > li').count(), 1);
+      await ctx.close(); pass(`제품·두께 페이지 ${paths.length}개: 고유 제목·설명, 메인 연결, 깨진 링크 0, 넘침 0`);
     })(),
     (async () => {
       const { ctx, page } = await open(phone(390, 844, { javaScriptEnabled: false }));
@@ -139,10 +197,9 @@ try {
     await page.screenshot({ path: S('1-first-8cm') });
     await page.locator('#range').fill('5'); await drawnCm(page); await page.locator('#range').blur(); await page.screenshot({ path: S('2-5cm') });
     await page.locator('#range').fill('8'); await page.locator('#fit-open').click(); await page.screenshot({ path: S('3-card-fit') }); await page.setViewportSize({ width: 390, height: 664 }); await page.waitForTimeout(200); await page.screenshot({ path: S('3b-card-fit-inapp') }); await page.locator('#fit-range').focus(); await page.keyboard.press('End'); await page.locator('#fit-range').blur(); await page.screenshot({ path: S('3c-card-fit-max') }); await page.locator('#fit-turn').click(); await page.screenshot({ path: S('3d-card-fit-flat') }); await page.setViewportSize({ width: 390, height: 844 }); await page.locator('#fit-cancel').click();
-    await page.locator('h2').nth(1).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('4-products') });
-    await page.locator('h2').nth(2).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('5-answers') }); await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.screenshot({ path: S('6-source-button') }); await ctx.close();
-    const og = await open({ viewport: { width: 1200, height: 630 } }); await og.page.evaluate(() => localStorage.setItem('ppc', '42')); await og.page.reload(); await og.page.evaluate(() => document.fonts.ready); await og.page.addStyleTag({ content: ':root{--ppc:42px!important}.room{height:630px!important}.controls,.aside{display:none!important}.wall{padding:44px 90px 0 56px}h1{font-size:64px!important}.wall header p{font-size:24px!important}.long{display:none}.tag{min-width:0}.cm{font-size:124px}.cm small{font-size:44px}.said{font-size:25px}.src{font-size:14px}' });
-    await og.page.evaluate(() => dispatchEvent(new Event('resize'))); await og.page.screenshot({ path: new URL('../src/og.png', import.meta.url).pathname }); await og.ctx.close();
+    await page.locator('#range').fill('5'); await drawnCm(page); await page.locator('#press').dispatchEvent('pointerdown'); await page.waitForTimeout(900); await page.screenshot({ path: S('7-press-5cm') }); await page.evaluate(() => dispatchEvent(new Event('pointerup')));
+    await page.locator('#find').click(); await page.waitForTimeout(3000); await page.screenshot({ path: S('4-products') });
+    await page.getByRole('heading', { name: 'AI는 바닥용을' }).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('5-answers') }); await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.screenshot({ path: S('6-source-button') }); await ctx.close();
   }
   console.log(`${ok}개 묶음 통과`);
-} finally { await browser.close(); server.close(); }
+} finally { await browser.close(); close(); }

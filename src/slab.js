@@ -36,25 +36,27 @@ export function slab(host) {
   function paint() {
     const h = height.now, lid = Math.min(h * 0.27, 92), n = Math.max(4, Math.round(w / 62)), tile = w / n;
     const m = Math.ceil(w / 4), R = 20, B = 9, at = (y) => (y - h).toFixed(2);
-    const dent = (x) => press.now * Math.exp(-(((x - x0) / 62) ** 2));
+    const wide = 62 + press.now * 0.18, dent = (x) => press.now * Math.exp(-(((x - x0) / wide) ** 2));
+    /* 눌린 만큼 아래 층도 같은 비율로 얇아진다 */
+    const sink = (x, y) => y + dent(x) * (1 - y / h);
     const top = (x) => {
       const e = Math.min(x, w - x), c = e < R ? R - Math.sqrt(R * R - (R - e) ** 2) : 0;
-      return 3.5 * (1 - Math.abs(Math.sin((Math.PI * x) / tile)) ** 0.7) + c + dent(x);
+      return 3.5 * (1 - Math.abs(Math.sin((Math.PI * x) / tile)) ** 0.7) + c * (1 - dent(x) / h) + dent(x);
     };
-    const low = (x) => lid + 2.5 * Math.abs(Math.sin((Math.PI * x) / tile)) + dent(x) * 0.6;
-    const mid = (x) => lid + (h - lid) * 0.52 + dent(x) * 0.22;
+    const low = (x) => sink(x, lid + 2.5 * Math.abs(Math.sin((Math.PI * x) / tile)));
+    const mid = (x) => sink(x, lid + (h - lid) * 0.52);
     const line = (f) => { let d = ''; for (let i = 0; i <= m; i++) { const x = (w * i) / m; d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${at(f(x))}`; } return d; };
     const edge = line(top), close = `L${w} 0L0 0Z`;
     /* 양옆은 눌린 폼처럼 가운데가 살짝 부푼다 */
     put('out', `${edge}C${w + 4} ${at(R + h * 0.3)} ${w + 4} ${-h * 0.3} ${w - 1} ${-B}Q${w - 1} 0 ${w - B} 0L${B} 0Q1 0 1 ${-B}C-4 ${-h * 0.3} -4 ${at(R + h * 0.3)} 0 ${at(top(0))}Z`);
-    const wide = `M-6 ${-h - 4}H${w + 6}V0H-6Z`;
-    put('core', wide);
+    const whole = `M-6 ${-h - 4}H${w + 6}V0H-6Z`;
+    put('core', whole);
     put('base', line(mid) + `L${w + 6} ${at(mid(w))}V0H-6V${at(mid(0))}Z`);
     put('join', line(mid));
     put('lid', `M-6 ${-h - 4}H${w + 6}V${at(low(w))}L` + line(low).slice(1).split('L').reverse().join('L') + `L-6 ${at(low(0))}Z`);
     put('under', line(low) + line((x) => low(x) + 16).slice(1).split('L').reverse().map((p) => 'L' + p).join('') + 'Z');
     put('pipe', line(low));
-    let seams = line((x) => top(x) + lid * 0.36);
+    let seams = line((x) => top(x) + (low(x) - top(x)) * 0.36);
     for (let i = 1; i < n; i++) { const x = tile * i; seams += `M${x.toFixed(1)} ${at(top(x) + 2)}L${x.toFixed(1)} ${at(low(x) - 5)}`; }
     put('seam', seams);
     put('hem', `M-6 -4.5H${w + 6}`); put('hem2', `M0 -11.5H${w}`);
@@ -77,8 +79,10 @@ export function slab(host) {
       w = width; height.to = px;
       if (jump) { height.now = px; height.v = 0; paint(); } else if (height.now !== px) run();
     },
-    push(x) { if (still()) return; x0 = x; press.to = 17; run(); },
+    /* deep: 꾹 눌렀을 때 꺼지는 깊이(px). 없으면 살짝 닿은 만큼만 */
+    push(x, deep = 17) { if (still()) { if (deep > 17) { x0 = x; press.now = press.to = deep; paint(); } return; } x0 = x; press.to = deep; run(); },
     move(x) { if (press.to) { x0 = x; run(); } },
-    free() { if (!press.to) return; press.to = 0; run(); },
+    free() { if (!press.to) return; press.to = 0; if (still()) { press.now = 0; paint(); } else run(); },
+    get depth() { return press.now; },
   };
 }

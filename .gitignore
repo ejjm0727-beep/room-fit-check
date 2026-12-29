@@ -11,3 +11,6 @@ docs/step0-*.md
 scripts/picks.mjs
 .claude/
 .DS_Store
+
+# 시연 영상
+*.mp4
