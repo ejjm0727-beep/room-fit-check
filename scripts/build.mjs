@@ -77,7 +77,7 @@ ${site ? `<link rel="canonical" href="${site}">\n<meta property="og:url" content
 <button type="button" class="step" id="fit-more" aria-label="선 조금 올리기">+</button>
 <div class="track" id="track"><input type="range" id="fit-range" step="0.5" aria-label="위쪽 선 높이"></div>
 <button type="button" class="step" id="fit-less" aria-label="선 조금 내리기">−</button>
-<button type="button" class="save" id="fit-save">맞춤<br>완료</button>
+<button type="button" class="save" id="fit-save">맞춤 <br>완료</button>
 </div>
 </div>
 

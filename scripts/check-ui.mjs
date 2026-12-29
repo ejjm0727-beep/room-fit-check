@@ -79,7 +79,7 @@ try {
         const B = (q) => document.querySelector(q).getBoundingClientRect(), c = B('#card');
         return { outside, seen: [...document.querySelectorAll('.room *, main *')].filter((e) => getComputedStyle(e).visibility !== 'hidden').length,
           cut: [...f.querySelectorAll('button,input,p')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight || (e.tagName !== 'P' && Math.min(b.width, b.height) < 43.5); }).map((e) => e.id),
-          full: r.top === 0 && r.left === 0 && r.height === innerHeight, bg: getComputedStyle(f).backgroundColor, over: document.documentElement.scrollWidth - innerWidth, line: c.top >= 0 && c.right <= B('.rail').left + 1 };
+          full: r.top === 0 && r.left === 0 && r.height === innerHeight, bg: getComputedStyle(f).backgroundColor, over: document.documentElement.scrollWidth - innerWidth, line: c.top >= 0 && (f.classList.contains('flat') ? c.top >= B('.rail').bottom : c.right <= B('.rail').left + 1) };
       });
       const clean = { outside: [], seen: 0, cut: [], full: true, bg: 'rgb(247, 245, 240)', over: 0, line: true };
       assert.deepEqual(await look(), clean, `${name} 보정 화면`);
@@ -87,8 +87,8 @@ try {
       // 슬라이더 끝까지: 화면 안에 있고, 이 기기의 85.6mm보다 높고, 요청한 최소 높이 이상
       const g = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc')));
       await $('#fit-range').focus(); await page.keyboard.press('End'); await page.waitForTimeout(50);
-      const max = await box('#card'); assert.ok(max.y >= 0, `${name} 최대에서 잘림`); assert.ok(max.height >= Math.max(Math.min(480, h - 24), Math.round(h * 0.72)), `${name} 최대 ${max.height}px`);
-      if (side === 8.56) assert.ok(max.height >= 8.56 * g, `${name} 최대 ${max.height}px < 85.6mm`);
+      const max = await box('#card'); assert.ok(max.y >= 0, `${name} 최대에서 잘림`); if (side === 8.56) assert.ok(max.height >= Math.max(Math.min(480, h - 24), Math.round(h * 0.72)), `${name} 최대 ${max.height}px`);
+      assert.ok(max.height >= side * g, `${name} 최대 ${max.height}px < 카드 ${side * 10}mm`);
       assert.deepEqual(await look(), clean, `${name} 최대에서 보정 화면`);
       const perMm = max.height / side / 10; assert.equal(await $('#fit-save').isDisabled(), perMm > 7, `${name} ${perMm}px/mm`);
       assert.equal(await page.evaluate(() => scrollY), 0, '보정 중 스크롤됨');
@@ -98,6 +98,15 @@ try {
       for (const s of [8.56, 5.398]) {
         await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await $('#fit-open').click();
         if (/눕혀/.test(await $('#fit-turn').innerText()) !== (s === 8.56)) await $('#fit-turn').click();
+        if (s === 5.398) {
+          assert.deepEqual(await look(), clean, `${name} 눕힌 화면`);
+          // 눕힌 카드를 실제로 댄 것처럼 선 아래를 전부 가려도, 남은 곳만 눌러 맞출 수 있어야 한다
+          await page.evaluate(() => { const c = document.createElement('div'); c.id = 'real'; c.style.cssText = `position:fixed;left:0;right:0;bottom:0;top:${document.querySelector('#card').getBoundingClientRect().top + 2}px;z-index:99999`; document.body.append(c); });
+          const free = await page.evaluate(() => ['#fit-less', '#fit-range', '#fit-more', '#fit-turn', '#fit-cancel', '#fit-save', '#fit-how'].filter((q) => { const e = document.querySelector(q), b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !e.contains(t) && !t.contains(e); }));
+          assert.deepEqual(free, [], `${name} 눕힌 카드에 가려지는 조작`);
+          const y0 = (await box('#card')).y; const up = Math.min(10, await page.evaluate(() => { const r = document.querySelector('#fit-range'); return r.max - document.querySelector('#card').getBoundingClientRect().height; })); assert.ok(up > 2, `${name} 눕힌 카드 위 여유 ${up}px`); await page.mouse.move(w / 2, y0 - 12); await page.mouse.down(); await page.mouse.move(w / 2, y0 - 22, { steps: 3 }); await page.mouse.up(); assert.ok(Math.abs((await box('#card')).y - (y0 - up)) < 1.1, `${name} 카드 위쪽 손잡이로 끌기`);
+          await page.evaluate(() => document.querySelector('#real').remove());
+        }
         const y = (await box('#card')).y; await page.mouse.move(100, y + 20); await page.mouse.down(); await page.mouse.move(100, y + 20 + 24, { steps: 4 }); await page.mouse.up(); await $('#fit-more').click();
         const c = await box('#card'); await $('#fit-save').click();
         const ppc = await page.evaluate(() => Number(localStorage.getItem('ppc'))); assert.ok(Math.abs(c.height - s * ppc) < 0.1 && ppc >= 20 && ppc <= 70, `${name} ${c.height} / ${s * ppc}`);

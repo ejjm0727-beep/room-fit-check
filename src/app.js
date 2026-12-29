@@ -105,24 +105,29 @@ $('mute').addEventListener('click', () => { muted = !muted; store.set('muted', m
 const TALL = 8.56, FLAT = 5.398;
 let before = 0, side = TALL, turned = false, scrolled = 0;
 /* 아래 기준선에서 화면 위 끝까지, 선이 올라갈 수 있는 높이(px) */
-const reach = () => $('fit').clientHeight - parseFloat(getComputedStyle($('card')).bottom) - parseFloat(getComputedStyle($('rail')).paddingTop);
+const reach = () => $('fit').clientHeight - parseFloat(getComputedStyle($('card')).bottom) - (side === FLAT ? $('rail').offsetHeight + 18 : parseFloat(getComputedStyle($('rail')).paddingTop));
 function drawFit() {
+  const flat = side === FLAT;
+  if ($('fit').classList.toggle('flat', flat) !== ($('fit-turn').parentNode === $('rail'))) {
+    if (flat) $('rail').append($('fit-turn'), $('fit-how'));
+    else document.querySelector('.fit-say').append($('fit-how'), $('fit-turn'));
+  }
   const top = reach(), h = Math.min(side * ppc, top), r = $('fit-range'), sane = ppc >= LOW && ppc <= HIGH;
   $('card').style.height = h + 'px';
   $('card').style.width = (side === TALL ? FLAT : TALL) * ppc + 'px';
   r.min = Math.min(guess() * 0.7 * side, h); r.max = top; r.value = h;
-  r.style.width = $('track').clientHeight + 'px';
+  r.style.width = (flat ? $('track').clientWidth : $('track').clientHeight) + 'px';
   r.style.setProperty('--p', ((h - r.min) / (r.max - r.min)) * 100 + '%');
   $('fit-how').textContent = sane
-    ? (side === TALL ? '카드를 세로로 세워 아래 선에 대세요' : '카드를 가로로 눕혀 아래 선에 대세요. 왼쪽으로 나가도 괜찮아요')
-    : ppc < LOW ? '선이 카드보다 너무 낮아요' : side === FLAT ? '선이 너무 높아요. 카드를 세웠다면 아래 버튼을 눌러 주세요' : '선이 카드보다 너무 높아요';
+    ? (side === TALL ? '카드를 세로로 세워 아래 선에 대세요' : '눕힌 카드를 아래 선에 대세요. 양옆은 넘쳐도 돼요')
+    : ppc < LOW ? '선이 카드보다 너무 낮아요' : side === FLAT ? '선이 너무 높아요. 카드를 세웠다면 세로로 바꾸세요' : '선이 카드보다 너무 높아요';
   $('fit-how').classList.toggle('bad', !sane);
   $('fit-save').disabled = !sane;
-  $('fit-turn').textContent = side === TALL ? '가로로 눕혀 맞추기 (54mm)' : '세로로 세워 맞추기 (85.6mm)';
+  $('fit-turn').textContent = side === TALL ? '가로로 눕혀 맞추기 (54mm)' : '세로로 세워 맞추기';
 }
 /* 세운 카드가 기본. 화면이 카드보다 짧아 아예 불가능할 때만 눕힌 카드로 시작한다 */
 function layFit() {
-  if (!turned) side = TALL * ppc + 4 > reach() ? FLAT : TALL;
+  if (!turned) { side = TALL; if (TALL * ppc + 4 > reach()) side = FLAT; }
   drawFit();
 }
 $('fit-open').addEventListener('click', () => {
@@ -146,7 +151,7 @@ drag($('card-edge'), (y0) => { const h0 = line(); return (y) => setLine(h0 + y0 
 $('fit-range').addEventListener('input', (e) => setLine(Number(e.target.value)));
 $('fit-less').addEventListener('click', () => setLine(line() - 1));
 $('fit-more').addEventListener('click', () => setLine(line() + 1));
-$('fit-turn').addEventListener('click', () => { turned = true; side = side === TALL ? FLAT : TALL; ppc = before; drawFit(); });
+$('fit-turn').addEventListener('click', () => { turned = true; side = side === TALL ? FLAT : TALL; ppc = before; drawFit(); $('fit-turn').focus({ preventScroll: true }); });
 $('fit-save').addEventListener('click', () => { ppc = line() / side; fitted = ppc; store.set('ppc', ppc); closeFit(); });
 $('fit-cancel').addEventListener('click', cancelFit);
 /* iOS는 주소창 때문에 화면이 열린 뒤에야 높이가 정해진다. 바뀔 때마다 다시 놓는다 */
