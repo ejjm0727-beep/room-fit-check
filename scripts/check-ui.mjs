@@ -42,13 +42,14 @@ try {
           low: document.querySelector('#topper').innerText.trim() !== '' || !!document.querySelector('#topper button, #topper input, #topper a'),
           tag: [R('.tag').top, R('.tag').left, R('.src').bottom], gap: R('#topper').top - R('.tag').bottom, wide: R('#topper').width / innerWidth,
           slab: Math.abs(document.querySelector('#topper svg path[data-p="hem"]').getBoundingClientRect().bottom - R('#topper').bottom) < 6,
+          h1: R('h1').height / parseFloat(getComputedStyle(document.querySelector('h1')).lineHeight),
           split: [...document.querySelectorAll('.ruler span')].filter((e) => vis(e) && e.getBoundingClientRect().height > 16).length,
           cut: [...document.querySelectorAll('.cm,.said,.aside,.controls button,.row button')].filter((e) => vis(e) && e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className),
         };
       });
       assert.equal(m.over, 0, `${w}×${h} ${cm}cm 가로 넘침 ${m.over}`); assert.deepEqual(m.small, [], `${w}×${h} 작은 터치 영역`);
       assert.ok(m.font >= 16, `${w} 입력 글자 ${m.font}`); assert.ok(!m.clash && !m.low, `${w}×${h} ${cm}cm 겹침 ${JSON.stringify(m)}`); spots.push(m.tag); assert.ok(m.wide > 0.92, `토퍼 폭 ${m.wide}`); assert.ok(m.slab); if (cm <= 8 && h >= 660) assert.ok(m.gap >= 0, `${w}×${h} ${cm}cm 토퍼가 글씨를 ${-m.gap}px 가림`);
-      assert.equal(m.split, 0, '눈금 숫자가 두 줄'); assert.deepEqual(m.cut, [], `${w} 잘린 글자`);
+      assert.ok(m.h1 < 1.5, `${w} 제목이 두 줄`); assert.equal(m.split, 0, '눈금 숫자가 두 줄'); assert.deepEqual(m.cut, [], `${w} 잘린 글자`);
     }
     assert.deepEqual(spots[0], spots[1], '두께에 따라 글씨가 움직임'); assert.deepEqual(errors, []); await ctx.close(); pass(`${w}×${h}: 넘침 0, 터치 44px, 겹침 0, 콘솔 오류 0`);
   }));
