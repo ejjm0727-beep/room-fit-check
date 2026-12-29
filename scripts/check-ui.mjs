@@ -7,7 +7,7 @@ const shots = process.argv.includes('--shots');
 const { base, close } = await serve();
 const data = JSON.parse(await readFile(new URL('../data/topper.json', import.meta.url)));
 const N = data.guides.length, met = (t) => data.guides.filter((g) => g.cm <= t).length;
-const said = (t) => new RegExp(`${N}편 중 ${met(t)}편`);
+const said = (t) => new RegExp(`${N}개 중 ${met(t)}개`);
 const browser = await chromium.launch();
 const phone = (w, h, extra = {}) => ({ viewport: { width: w, height: h }, screen: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 1000, deviceScaleFactor: 2, ...extra });
 let ok = 0;
@@ -58,9 +58,9 @@ try {
       const b = await page.locator('#edge').boundingBox();
       await page.mouse.move(195, b.y + 20); await page.mouse.down(); await page.mouse.move(195, b.y + 20 - 60.4 * 2, { steps: 8 }); await page.mouse.up();
       assert.equal(await page.locator('#cm').innerText(), '10'); assert.match(await page.locator('#said').innerText(), said(10));
-      assert.match(await page.locator('#memo').innerText(), new RegExp(`10cm.*${met(10)}편`)); await page.reload(); assert.equal(await page.locator('#cm').innerText(), '10');
+      assert.match(await page.locator('#memo').innerText(), new RegExp(`10cm.*${met(10)}개`)); await page.reload(); assert.equal(await page.locator('#cm').innerText(), '10');
       await page.locator('#range').focus(); await page.keyboard.press('ArrowLeft'); assert.equal(await page.locator('#cm').innerText(), '9.5');
-      await page.locator('#thin summary').click(); await page.locator('#thin [data-cm="7"]').first().click(); assert.equal(await page.locator('#cm').innerText(), '7'); assert.match(await page.locator('#said').innerText(), said(7));
+      await page.locator('#thin [data-cm="7"]').first().click(); assert.equal(await page.locator('#cm').innerText(), '7'); assert.match(await page.locator('#said').innerText(), said(7));
       const lid = () => page.evaluate(() => { const p = document.querySelector('#topper svg > path[data-p="out"]'); let y = -1e9; for (let i = 0; i <= 200; i++) { const q = p.getPointAtLength(i * 1.4); if (q.x > 120 && q.x < 230) y = Math.max(y, q.y); } return y; });
       await page.waitForTimeout(700); const rest = await lid(), t = await page.locator('#topper').boundingBox();
       await page.mouse.move(180, t.y + 150); await page.mouse.down(); await page.waitForTimeout(350); const down = await lid(); await page.mouse.up(); await page.waitForTimeout(1500); const back = await lid();
@@ -139,7 +139,7 @@ try {
       for (const v of [5, 8, 13]) {
         await $('#range').fill(String(v)); await page.waitForTimeout(900); const b = await $('#press').boundingBox();
         await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down(); await page.waitForTimeout(900); left[v] = await gap();
-        assert.match(await $('#feel').innerText(), new RegExp(`${v}cm면[\\s\\S]*${N}편 중 ${met(v)}편 통과[\\s\\S]*참고용[\\s\\S]*실측값이 아니에요`)); await page.mouse.up(); await page.waitForTimeout(1600);
+        assert.match(await $('#feel').innerText(), new RegExp(`${v}cm면[\\s\\S]*${N}개 중 ${met(v)}개 통과[\\s\\S]*참고용[\\s\\S]*실측값이 아니에요`)); await page.mouse.up(); await page.waitForTimeout(1600);
       }
       assert.ok(left[5] < 0.8 && Math.abs(left[8] - 3.6) < 0.2 && Math.abs(left[13] - 8.6) < 0.2, `남은 두께 ${JSON.stringify(left)}`);
       await page.waitForTimeout(1500); assert.ok(Math.abs(await gap() - 13) < 0.15, '누른 뒤 돌아오지 않음'); await $('#feel').waitFor({ state: 'hidden' });
@@ -150,7 +150,7 @@ try {
     })(),
     (async () => {
       const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q);
-      const line = await $('#find').innerText(), nums = line.match(/(\d+)개 중 (\d+)개 ([\d.]+)cm 미달/).slice(1).map(Number), want = data.products.filter((p) => p.max < nums[2]).length;
+      const line = await $('#find').innerText(), nums = line.match(/(\d+)개 중 (\d+)개는 ([\d.]+)cm도 안 돼요/).slice(1).map(Number), want = data.products.filter((p) => p.max < nums[2]).length;
       assert.deepEqual(nums.slice(0, 2), [data.products.length, want]); assert.ok((await $('#find').boundingBox()).height < 80, '첫 화면 발견이 두 줄을 넘음');
       await $('#find').click(); await page.waitForTimeout(900); assert.ok((await $('#ai-title').boundingBox()).y < 80);
       // AI별 기둥: 원자료의 가운데값과 같고, 그려진 높이가 실제 cm다
@@ -178,7 +178,8 @@ try {
       await ctx.close(); pass('첫 화면 발견 → 목록 펼침, 후보 담기·메모·직접 입력·겹쳐 비교, 쇼핑 검색, 월요일 .ics, 지난 방문 안내');
     })(),
     (async () => {
-      const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q); await $('#gauge-open').click();
+      const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q); for (const q of ['#gauge-open', '#gauge-again', '#bed h2']) assert.equal(await $(q).innerText(), '내 이불 두께 재기');
+      assert.match(await $('#bed .sub-line').innerText(), /가로·세로 크기가 아니라.*옆면 높이\(cm\)만/); await $('#gauge-open').click(); assert.equal(await $('#gauge-title').innerText(), '내 이불 두께 재기');
       const ppc = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))), mat = async () => (await $('#gauge-mat').boundingBox()).height / ppc;
       await $('#gauge-range').fill('3.4'); assert.ok(Math.abs(await mat() - 3.4) < 0.03); assert.match(await $('#gauge-say').innerText(), said(3.4));
       const y = (await $('#gauge-mat').boundingBox()).y; await page.mouse.move(150, y + 40); await page.mouse.down(); await page.mouse.move(150, y + 40 - ppc, { steps: 6 }); await page.mouse.up(); assert.equal(await $('#gauge-cm').innerText(), '4.4cm');
@@ -186,12 +187,18 @@ try {
       const [line, floor] = [await $('#now').boundingBox(), await $('#topper').boundingBox()]; assert.ok(Math.abs((floor.y + floor.height - line.y) / ppc - 4.3) < 0.08, '지금 두께 선 위치');
       if (shots) { await $('#ai-title').scrollIntoViewIfNeeded(); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500); await page.screenshot({ path: new URL('../docs/screenshots/9-my-bed.png', import.meta.url).pathname }); }
       const [img] = await Promise.all([page.waitForEvent('download'), $('#bed-share').click()]); assert.ok((await readFile(await img.path())).length > 20000);
-      await $('#thin summary').click(); await $('.pick').first().click(); assert.ok(await $('#compare-open').isEnabled()); await $('#compare-open').click(); assert.match(await $('#stack').innerText(), /지금 깔고 자는 것/); assert.deepEqual(errors, []); await ctx.close();
+      // 카드 단면: 모두 1cm = 10px, 기준선 높이가 같고, 미달만 빗금이 있고, 내 이불 선과 차이가 맞다
+      const figs = await page.evaluate(() => [...document.querySelectorAll('.tops > li')].map((li) => { const f = li.querySelector('.fig'), R = (q) => f.querySelector(q)?.getBoundingClientRect(), s = R('svg'), p = li.querySelector('.plus');
+        return { t: Number(f.dataset.cm), h: s.height / 10, bar: (s.bottom - R('.line').top) / 10, mine: (s.bottom - R('.mine').top) / 10, lack: (R('.lack')?.height ?? 0) / 10, plus: p.innerText, min: Number(p.dataset.min), cut: li.scrollWidth > li.clientWidth + 1 }; }));
+      const bar = await page.evaluate(() => JSON.parse(document.querySelector('#data').textContent).bar); assert.equal(figs.length, data.products.length);
+      for (const f of figs) { assert.ok(Math.abs(f.h - f.t) < 0.05 && Math.abs(f.bar - bar) < 0.2 && Math.abs(f.mine - 4.3) < 0.2, JSON.stringify(f)); assert.ok(Math.abs(f.lack - Math.max(0, bar - f.t)) < 0.05); assert.ok(!f.cut); if (f.min === f.t) assert.ok(f.plus.includes(`${+(f.t - 4.3).toFixed(1)}cm 두꺼워져요`), f.plus); }
+      if (shots) { await $('#thin-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.waitForTimeout(300); await page.screenshot({ path: new URL('../docs/screenshots/11-cards-my-bed.png', import.meta.url).pathname }); }
+      await $('.pick').first().click(); assert.ok(await $('#compare-open').isEnabled()); await $('#compare-open').click(); assert.match(await $('#stack').innerText(), /내 이불/); assert.deepEqual(errors, []); await ctx.close();
       for (const [w, h] of [[320, 480], [390, 600]]) { const o = await open(phone(w, h)); await o.page.locator('#gauge-open').click(); await o.page.locator('#gauge-range').focus(); await o.page.keyboard.press('End');
         assert.deepEqual(await o.page.evaluate(() => [...document.querySelectorAll('#gauge button,#gauge input')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.bottom > innerHeight || Math.min(b.width, b.height) < 43.5; }).map((e) => e.id)), [], `${w}×${h} 재기 화면`); assert.ok((await o.page.locator('#gauge-mat').boundingBox()).y >= 0); await o.ctx.close(); }
       const ip = await open(phone(390, 844, { deviceScaleFactor: 3, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' })); assert.equal(await ip.page.locator('#scale').innerText(), '아이폰 규격 크기');
       assert.ok(Math.abs(await ip.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))) - 460 / 3 / 2.54) < 0.01); await ip.ctx.close();
-      pass('지금 이불 재기: 선 높이 = 표시 cm, 저장·결과 그림·비교에 반영, 작은 화면에서도 조작 가능, 아이폰은 카드 없이 규격으로 맞춤');
+      pass('내 이불 두께 재기: 선 높이 = 표시 cm, 저장·결과 그림·비교에 반영, 작은 화면에서도 조작 가능, 아이폰은 카드 없이 규격으로 맞춤');
     })(),
     (async () => {
       const paths = [...data.products.map((p) => `products/${p.slug}/`), ...Array.from({ length: 9 }, (_, i) => `thickness/${i + 5}cm/`), ...(await (await fetch(base + 'sitemap.xml')).text()).match(/ai\/[\w-]+\//g) ?? []], seen = { title: new Set(), desc: new Set() };

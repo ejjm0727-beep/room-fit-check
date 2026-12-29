@@ -8,7 +8,7 @@ import { thicknessPage, thicknessPath } from './page-thickness.mjs';
 import { aiPage, aiPath } from './page-ai.mjs';
 
 const title = '맨바닥에 깔아도 돼? | 폰 세워 봐, 원룸 바닥 토퍼 사기 전에 실물 높이 확인';
-const desc = `자취방 바닥에 깔 토퍼를 사기 전에 폰을 방바닥에 세워 5~13cm 두께를 실물로 보세요. AI 안내 ${n}편 중 8cm로 기준을 채우는 것은 ${met(8)}편입니다. 출처: GenRank.com`;
+const desc = `자취방 바닥에 깔 토퍼를 사기 전에 폰을 방바닥에 세워 5~13cm 두께를 실물로 보세요. AI 바닥 기준 ${n}개 중 8cm로 통과하는 것은 ${met(8)}개입니다. 출처: GenRank.com`;
 const html = head({ path: '', title, desc }) + `<body>
 <div class="room" id="room">
 <div class="wood"></div>
@@ -18,15 +18,15 @@ const html = head({ path: '', title, desc }) + `<body>
 <h1>맨바닥에 깔아도 돼?</h1>
 <p id="intro">폰을 방바닥에 세우면 토퍼 두께가 실물로 보여요.</p>
 </header>
-<a class="find" id="find" href="#ai-title"><span>${gap ? `바닥엔 <b>${lowAi.name} ${lowAi.cm}cm, ${highAi.name} ${highAi.cm}cm</b>` : `${barName}은 <b>${bar}cm</b>`}<br>‘바닥’ 토퍼 ${products.length}개 중 <b>${thin.length}개 ${bar}cm 미달</b></span></a>
+<a class="find" id="find" href="#ai-title"><span>${gap ? `<i>AI마다 말이 달라요 · </i><b>${lowAi.name} ${lowAi.cm}cm vs ${highAi.name} ${highAi.cm}cm</b>` : `${barName}은 <b>${bar}cm</b>`}<br><i>이름엔 ‘바닥’인데, </i>${products.length}개 중 <b>${thin.length}개는 ${bar}cm도 안 돼요</b></span></a>
 <div class="controls">
 <input id="range" type="range" min="5" max="13" step="0.5" value="8" aria-label="토퍼 두께(cm)">
-<button type="button" id="fit-open">카드 보정</button><button type="button" id="gauge-open">이불 재기</button><button type="button" id="press">꾹 눌러 보기</button>
+<button type="button" id="fit-open">카드 보정</button><button type="button" id="gauge-open">내 이불 두께 재기</button><button type="button" id="press">꾹 눌러 보기</button>
 </div>
 <div class="tag">
 <p class="cm num"><span id="cm">8</span><small>cm</small></p>
 <p class="aside"><span id="scale">어림 크기</span><span class="hint">윗면을 끌어 보세요</span><span class="over" id="over" hidden></span></p>
-<p class="said" id="said">AI 안내 ${n}편 중 <b>${met(8)}편</b> 충족</p>
+<p class="said" id="said">AI 바닥 기준 ${n}개 중 <b>${met(8)}개</b> 통과</p>
 <p class="src"><span>출처: <a href="${url}">GenRank.com</a></span><span class="week">측정 주 ${shortWeek(firstWeek)}~${shortWeek(latestWeek)}</span><i></i><span class="own">자체 분석, GenRank 공식 결과 아님</span><a href="${answersUrl}">원문 보기</a></p>
 <div class="feel" id="feel" role="status" hidden><p id="feel-say"></p><p id="feel-ai"></p><p class="fine">참고용 체감 표현이에요. 어느 두께든 4.4cm 꺼진다고 가정한 그림이고, 압축률 실측값이 아니에요. 출처: GenRank.com, 자체 분석</p></div>
 </div>
@@ -48,9 +48,9 @@ const html = head({ path: '', title, desc }) + `<body>
 </div>
 
 <div class="gauge" id="gauge" role="dialog" aria-modal="true" aria-labelledby="gauge-title" hidden>
-<div class="compare-top"><div><h2 id="gauge-title">지금 깔고 자는 것 재기</h2><p>모서리를 살짝 들어 화면에 대세요. 밑면은 검은 선, 윗면은 빨간 선에 맞춰요.</p></div><button type="button" id="gauge-close">닫기</button></div>
+<div class="compare-top"><div><h2 id="gauge-title">내 이불 두께 재기</h2><p>가로·세로 크기가 아니라, 바닥에 깐 이불·요 옆면 높이(cm)만 재요.</p><p>폰을 세운 채 이불 모서리를 살짝 들어 밑면을 검은 선에 대고, 빨간 선을 윗면에 맞추세요.</p></div><button type="button" id="gauge-close">닫기</button></div>
 <div class="gauge-body" id="gauge-body"><div class="gauge-mat" id="gauge-mat"><i id="gauge-edge"></i><b class="num" id="gauge-cm"></b></div></div>
-<div class="gauge-foot"><p id="gauge-say" role="status"></p><div class="row"><button type="button" id="gauge-less" aria-label="빨간 선 조금 내리기">−</button><input type="range" id="gauge-range" min="0.5" step="0.1" aria-label="지금 깔고 자는 것의 두께(cm)"><button type="button" id="gauge-more" aria-label="빨간 선 조금 올리기">+</button><button type="button" id="gauge-save">저장</button></div></div>
+<div class="gauge-foot"><p id="gauge-say" role="status"></p><div class="row"><button type="button" id="gauge-less" aria-label="빨간 선 조금 내리기">−</button><input type="range" id="gauge-range" min="0.5" step="0.1" aria-label="내 이불 두께(cm)"><button type="button" id="gauge-more" aria-label="빨간 선 조금 올리기">+</button><button type="button" id="gauge-save">저장</button></div></div>
 </div>
 
 <div class="compare" id="compare" role="dialog" aria-modal="true" aria-labelledby="compare-title" hidden>
@@ -63,7 +63,7 @@ const html = head({ path: '', title, desc }) + `<body>
 <h2><span id="find-cm">8</span>cm 바닥 토퍼 찾아보기</h2>
 <div class="row shops"><a id="naver" href="${shop.naver('바닥 토퍼 8cm')}" target="_blank" rel="noopener">네이버쇼핑에서 검색</a><a id="coupang" href="${shop.coupang('바닥 토퍼 8cm')}" target="_blank" rel="noopener">쿠팡에서 검색</a></div>
 <p class="note">위에서 고른 두께를 검색어로 넘겨요. 광고나 제휴 링크가 아니고, 검색 결과는 GenRank 자료와 관계없어요.</p>
-<div class="memo"><p id="memo">맨바닥에 깔 토퍼, 8cm로 봄. AI 안내 ${n}편 중 ${met(8)}편의 바닥용 기준을 채움.</p>
+<div class="memo"><p id="memo">맨바닥에 깔 토퍼, 8cm로 봄. AI 바닥 기준 ${n}개 중 ${met(8)}개 통과.</p>
 <div class="row"><button type="button" id="copy">쪽지 복사하기</button><button type="button" id="mute" aria-pressed="true">소리 켜짐</button></div>
 <p class="note" id="copied" role="status"></p></div>
 <p class="note">폰 아래쪽 테두리만큼 토퍼가 바닥에서 떠 보여요. 자로 잴 때는 토퍼가 마루에 닿는 선부터 재세요.</p>
@@ -73,42 +73,43 @@ const html = head({ path: '', title, desc }) + `<body>
 </section>
 
 <section id="bed">
-<h2>지금 깔고 자는 것과 견주기</h2>
-<p id="bed-say">이불이나 요 모서리를 폰 화면에 대면 두께가 나와요. AI가 말한 바닥용 두께까지 몇 cm 모자란지 바로 알 수 있어요.</p>
-<div class="row"><button type="button" id="gauge-again">이불 두께 재기</button><button type="button" id="bed-share" hidden>결과 그림 보내기</button></div>
+<h2>내 이불 두께 재기</h2>
+<p class="sub-line">가로·세로 크기가 아니라, 바닥에 깐 이불·요 옆면 높이(cm)만 재요.</p>
+<p id="bed-say">AI가 말한 바닥용 두께까지 몇 cm 모자란지 바로 알 수 있어요.</p>
+<div class="row"><button type="button" id="gauge-again">내 이불 두께 재기</button><button type="button" id="bed-share" hidden>결과 그림 보내기</button></div>
 <p class="note" id="bed-note" role="status">잰 값은 이 브라우저에만 저장돼요.</p>
 </section>
 
 <section>
-<h2 id="ai-title">${gap ? `같은 질문에 ${lowAi.name}&nbsp;${lowAi.cm}cm, ${highAi.name}&nbsp;${highAi.cm}cm` : 'AI마다 말한 바닥용 두께'}</h2>
-<p>${gap ? `“${esc(data.question)}”에 AI가 말한 바닥용 최소 두께예요. 아래 기둥은 실제 크기라, 두 AI의 차이 ${gap}cm를 눈으로 볼 수 있어요.` : '아래 기둥은 실제 크기예요.'}</p>
+<h2 id="ai-title">${gap ? `AI마다 말이 달라요&nbsp;· <span class="nb">${lowAi.name}&nbsp;${lowAi.cm}cm vs ${highAi.name}&nbsp;${highAi.cm}cm</span>` : 'AI마다 말한 바닥용 두께'}</h2>
+<p>${gap ? `똑같이 “${esc(data.question)}”라고 물었는데 ${gap}cm나 차이 나요. 기둥은 실제 크기예요.` : '아래 기둥은 실제 크기예요.'}</p>
 <div class="ais" id="ais">${ais.map((a) => `<button type="button" data-cm="${a.cm}" style="--h:${a.cm}" aria-label="${esc(a.name)} ${a.cm}cm, 실물로 보기"><b>${a.cm}<small>cm</small></b><span>${esc(a.name)}</span><small>${a.said.length}편</small></button>`).join('')}</div>
 <p class="chips">${ais.map((a) => `<a href="ai/${a.slug}/">${esc(a.name)} 답변</a>`).join('')}</p>
 <p class="note">${data.weeks.length}주 동안 숫자로 답한 것이 3편 이상인 AI의 가운데값이에요. 편수가 적은 AI는 더 모이면 달라질 수 있어요. ${source} · 측정 주 ${firstWeek}~${latestWeek} · 자체 분석, GenRank 공식 결과 아님</p>
 </section>
 
 <section>
-<h2 id="thin-title">‘바닥’ 토퍼 ${products.length}개 중 ${thin.length}개가 ${bar}cm 미달</h2>
+<h2 id="thin-title">이름엔 ‘바닥’인데, <span class="nb">${products.length}개 중 ${thin.length}개는 ${bar}cm도 안 돼요</span></h2>
 <p>${data.weeks.length}주 동안 AI가 추천한 토퍼 가운데 이름에 ‘바닥’이 있고 두께가 적힌 것만 셌어요. ${thin.length}개 중 ${thin.filter((p) => p.bedToo).length}개는 이름에 ‘침대’도 함께 있어 침대 위에 까는 용도일 수 있어요.</p>
-<details id="thin"><summary>${bar}cm 미달 ${thin.length}개 보기</summary>
-<ul class="rows">
+<details id="thin" open><summary>${bar}cm 선에 못 미치는 ${thin.length}개</summary>
+<ul class="rows tops">
 ${rows(thin)}
 </ul></details>
-<h3>${bar}cm 이상 ${rest.length - mixed.length}개${mixed.length ? `, 두께를 고르는 것 ${mixed.length}개` : ''}</h3>
-<ul class="rows">
+<h3>${bar}cm 선을 넘거나 딱 맞는 ${rest.length - mixed.length}개${mixed.length ? `, 두께를 고르는 ${mixed.length}개` : ''}</h3>
+<ul class="rows tops">
 ${rows(rest)}
 </ul>
-<p class="note">${source} · 자체 분석, GenRank 공식 결과 아님 · 품질·판매 순위 아님. 두께는 AI 답변에 적힌 값이라 상품 페이지와 다를 수 있어요.</p>
+<p class="note tiny">${source} · 자체 분석, GenRank 공식 결과 아님 · 품질·판매 순위 아님. 두께는 AI 답변에 적힌 값이라 상품 페이지와 다를 수 있어요.</p>
 </section>
 
 <section id="mine">
-<h2>내 토퍼 후보</h2>
-<p id="picks-none">목록에서 ‘후보에 담기’를 누르거나, 보고 있는 상품을 직접 적어 두세요.</p>
+<h2>내 비교함</h2>
+<p id="picks-none">마음에 드는 토퍼에서 ‘비교함에 넣기’를 누르거나, 보고 있는 상품을 직접 적어 두세요.</p>
 <ul class="rows picks" id="picks"></ul>
-<button type="button" class="wide" id="compare-open" disabled>2개 이상 담으면 겹쳐 볼 수 있어요</button>
+<button type="button" class="wide" id="compare-open" disabled>2개 이상 넣으면 겹쳐 볼 수 있어요</button>
 <form class="own-form" id="own"><label>상품 이름<input type="text" id="own-name" maxlength="40" autocomplete="off" placeholder="보고 있는 토퍼"></label>
-<label>두께<select id="own-cm">${Array.from({ length: 17 }, (_, i) => 5 + i / 2).map((c) => `<option value="${c}"${c === 8 ? ' selected' : ''}>${c}cm</option>`).join('')}</select></label><button type="submit">담기</button></form>
-<p class="note"><span id="fit-saved">카드로 맞춘 값도 이 브라우저에 저장돼요.</span> 후보와 메모는 이 브라우저에만 남고 어디로도 보내지 않아요.</p>
+<label>두께<select id="own-cm">${Array.from({ length: 17 }, (_, i) => 5 + i / 2).map((c) => `<option value="${c}"${c === 8 ? ' selected' : ''}>${c}cm</option>`).join('')}</select></label><button type="submit">비교함에 넣기</button></form>
+<p class="note"><span id="fit-saved">카드로 맞춘 값도 이 브라우저에 저장돼요.</span> 비교함과 메모는 이 브라우저에만 남고 어디로도 보내지 않아요.</p>
 </section>
 
 <section id="change">
@@ -123,7 +124,7 @@ ${rows(rest)}
 </dl>
 <button type="button" class="wide" id="remind">다음 월요일 갱신 알림 받기(.ics)</button>
 <p class="note" id="reminded" role="status">GenRank 측정이 일요일에 끝나면 월요일 오전에 이 페이지도 새 주로 바뀌어요.</p>
-<p class="note">${prevWeek} 주와 ${latestWeek} 주 비교 · ${source} · 자체 분석, GenRank 공식 결과 아님</p>
+<p class="note tiny">${prevWeek} 주와 ${latestWeek} 주 비교 · ${source} · 자체 분석, GenRank 공식 결과 아님</p>
 </section>
 
 <section>
@@ -132,7 +133,7 @@ ${rows(rest)}
 <ul class="rows">
 ${current.map(guideRow).join('\n')}
 </ul>
-<p>지난 주까지 넓히면 기준은 ${Math.min(...guides.map((g) => g.cm))}cm부터 ${Math.max(...guides.map((g) => g.cm))}cm까지 갈려요. 7cm는 ${met(7)}편, 8cm는 ${met(8)}편, 10cm는 ${met(10)}편의 기준을 채워요.${enough < 13 ? ` ${enough}cm를 넘겨 더 두꺼워도 채우는 안내는 ${n - met(enough)}편만 늘어요.` : ''}</p>
+<p>지난 주까지 넓히면 기준은 ${Math.min(...guides.map((g) => g.cm))}cm부터 ${Math.max(...guides.map((g) => g.cm))}cm까지 갈려요. 7cm는 ${met(7)}편, 8cm는 ${met(8)}편, 10cm는 ${met(10)}편의 기준을 통과해요.${enough < 13 ? ` ${enough}cm를 넘겨 더 두꺼워도 통과하는 기준은 ${n - met(enough)}편만 늘어요.` : ''}</p>
 <details><summary>지난 ${data.weeks.length - 1}주 안내 ${past.length}편 펼치기</summary>
 <p class="note">GenRank.com 질문 페이지에는 이번 주 답변만 나와요. 아래 문장은 GenRank API로 받은 그 주의 원문에서 옮겼어요.</p>
 <ul class="rows">
@@ -140,7 +141,7 @@ ${past.map(guideRow).join('\n')}
 </ul></details>
 <h3>두께별로 따로 보기</h3>
 <p class="chips">${CMS.map((c) => `<a href="thickness/${c}cm/">${c}cm</a>`).join('')}</p>
-<p class="note">${source} · 자체 분석, GenRank 공식 결과 아님</p>
+<p class="note tiny">${source} · 자체 분석, GenRank 공식 결과 아님</p>
 </section>
 
 <section>

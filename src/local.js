@@ -48,7 +48,7 @@ export function paintPicks() {
   document.querySelectorAll('[data-pick]').forEach((b) => {
     const on = picks.has(b.dataset.pick);
     b.setAttribute('aria-pressed', String(on));
-    b.textContent = on ? '담았어요' : '후보에 담기';
+    b.textContent = on ? '비교함에 넣었어요' : '비교함에 넣기';
   });
 }
 export function onPick(after) {

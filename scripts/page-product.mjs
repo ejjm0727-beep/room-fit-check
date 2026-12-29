@@ -5,12 +5,12 @@ export const productPath = (p) => `products/${p.slug}/`;
 export function productPage(p) {
   const ok = met(p.max), near = products.filter((x) => x !== p && Math.abs(x.max - p.max) <= 1).slice(0, 5), page = Math.min(13, Math.max(5, Math.round(p.max)));
   const t = `${p.short} ${p.short.includes(`${p.max}cm`) ? '' : `${range(p)}cm `}| 맨바닥에 깔아도 돼?`;
-  const d = `${p.short} 두께는 ${range(p)}cm. ${p.min < p.max ? `가장 두꺼운 ${p.max}cm로 보면 ` : ''}AI 안내 ${n}편 중 ${ok}편의 맨바닥 기준을 채웁니다. 실물 두께로 보고 AI가 적은 문장과 원문을 확인하세요. 출처: GenRank.com`;
+  const d = `${p.short} 두께는 ${range(p)}cm. ${p.min < p.max ? `가장 두꺼운 ${p.max}cm로 보면 ` : ''}AI 바닥 기준 ${n}개 중 ${ok}개를 통과합니다. 실물 두께로 보고 AI가 적은 문장과 원문을 확인하세요. 출처: GenRank.com`;
   return head({ path: `products/${p.slug}/`, title: t, desc: d, og: OG(p.slug) }) + `<body class="sub">
 <main>
 ${crumb}
 <h1>${esc(p.short)}</h1>
-<p class="lead">두께 ${range(p)}cm. ${p.min < p.max ? `가장 두꺼운 ${p.max}cm로 봐도 ` : ''}AI 안내 ${n}편 중 <b>${ok}편</b>의 맨바닥 기준을 채워요.</p>
+<p class="lead">두께 ${range(p)}cm. ${p.min < p.max ? `가장 두꺼운 ${p.max}cm로 봐도 ` : ''}AI 바닥 기준 ${n}개 중 <b>${ok}개</b> 통과예요.</p>
 ${stage(p.max)}
 <div class="row">${pickButton(p)}<a class="chip" href="../../?cm=${p.max}">꾹 눌러 보기</a></div>
 <section><h2>AI가 이렇게 적었어요</h2>

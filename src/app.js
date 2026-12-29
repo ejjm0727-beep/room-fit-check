@@ -38,11 +38,11 @@ const space = () => $('room').clientHeight - parseFloat(getComputedStyle($('topp
 const met = (t) => data.guides.filter((g) => g.cm <= t).length;
 function memoText() {
   const n = data.guides.length;
-  return n ? `맨바닥에 깔 토퍼, ${cm}cm로 봄. AI 안내 ${n}편 중 ${met(cm)}편의 바닥용 기준을 채움.` : `맨바닥에 깔 토퍼, ${cm}cm로 봄.`;
+  return n ? `맨바닥에 깔 토퍼, ${cm}cm로 봄. AI 바닥 기준 ${n}개 중 ${met(cm)}개 통과.` : `맨바닥에 깔 토퍼, ${cm}cm로 봄.`;
 }
 const foam = slab($('topper'));
 const scaleName = () => (fitted ? '실물 크기' : iphone() ? '아이폰 규격 크기' : '어림 크기');
-/* 지금 깔고 자는 것의 높이를 토퍼 옆에 선으로 보여 준다 */
+/* 내 이불의 높이를 토퍼 옆에 선으로 보여 준다 */
 function drawNow() {
   const v = bed.get(); $('now').hidden = !v;
   if (v) { $('now').style.bottom = `calc(var(--floor) + ${v * ppc}px)`; $('now-say').textContent = `지금 ${v}cm`; }
@@ -55,7 +55,7 @@ function draw(quick) {
   $('room').classList.toggle('two', cm >= 10);
   $('range').setAttribute('aria-valuetext', `${cm}cm`);
   const n = data.guides.length;
-  $('said').innerHTML = n ? `AI 안내 ${n}편 중 <b>${met(cm)}편</b> 충족` : '이번에는 셀 수 있는 두께 안내가 없어요';
+  $('said').innerHTML = n ? `AI 바닥 기준 ${n}개 중 <b>${met(cm)}개</b> 통과` : '이번에는 셀 수 있는 두께 안내가 없어요';
   const hidden = cm - space() / ppc;
   $('over').hidden = hidden <= 0.05;
   foam.size(cm * ppc, quick);
@@ -104,7 +104,7 @@ let hold = 0, hide = 0, since = 0, y0 = 0;
 function feelText() {
   const n = data.guides.length;
   $('feel-say').textContent = `${cm}cm면 ${FEEL.find(([t]) => cm <= t)[1]}`;
-  $('feel-ai').textContent = n ? `AI 기준 ${n}편 중 ${met(cm)}편 통과` : '';
+  $('feel-ai').textContent = n ? `AI 바닥 기준 ${n}개 중 ${met(cm)}개 통과` : '';
 }
 function sink(x) {
   hold = 0; since = Date.now(); clearTimeout(hide);
@@ -216,7 +216,7 @@ $('find').addEventListener('click', (e) => {
   $('ais').firstElementChild.focus({ preventScroll: true });
 });
 
-/* 내 토퍼 후보: 이 브라우저에만 저장한다 */
+/* 내 비교함: 이 브라우저에만 저장한다 */
 const span = (p) => (p.min && p.min !== p.cm ? `${p.min}~${p.cm}cm` : `${p.cm}cm`);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 function drawPicks() {
@@ -228,7 +228,7 @@ function drawPicks() {
     const see = make('button', { type: 'button', className: 'num', textContent: span(p) });
     if (p.cm >= MIN && p.cm <= MAX) { see.dataset.cm = p.cm; see.setAttribute('aria-label', `${span(p)} 실물로 보기`); } else see.disabled = true;
     const drop = make('button', { type: 'button', textContent: '빼기' });
-    drop.setAttribute('aria-label', `${p.name} 후보에서 빼기`);
+    drop.setAttribute('aria-label', `${p.name} 비교함에서 빼기`);
     drop.addEventListener('click', () => { picks.remove(p.id); paintPicks(); drawPicks(); $('own-name').focus({ preventScroll: true }); });
     const go = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener' });
     return make('li', {}, see, make('div', {}, make('strong', { textContent: p.name }), memo,
@@ -237,7 +237,7 @@ function drawPicks() {
   $('picks-none').hidden = list.length > 0;
   const total = compared().length;
   $('compare-open').disabled = total < 2;
-  $('compare-open').textContent = total < 2 ? '2개 이상 담으면 겹쳐 볼 수 있어요' : `${total}개 실물 두께 겹쳐 비교`;
+  $('compare-open').textContent = total < 2 ? '2개 이상 넣으면 겹쳐 볼 수 있어요' : `${total}개 실물 두께 겹쳐 비교`;
   $('fit-saved').textContent = fitted ? '카드로 맞춘 실물 크기가 이 브라우저에 저장돼 있어요.' : '아직 어림 크기예요. 첫 화면에서 카드로 맞추면 그 값도 저장돼요.';
 }
 $('own').addEventListener('submit', (e) => {
@@ -248,16 +248,23 @@ $('own').addEventListener('submit', (e) => {
   $('own-name').value = ''; drawPicks();
 });
 
-/* 지금 깔고 자는 것 */
+/* 내 이불 두께 */
 function drawBed() {
   const v = bed.get(), n = data.guides.length, had = picks.all().length;
   drawNow();
-  $('bed-share').hidden = !v; $('gauge-again').textContent = v ? '다시 재기' : '이불 두께 재기';
-  if (v) $('bed-say').textContent = `지금 ${v}cm예요. ${n ? `AI 안내 ${n}편 중 ${met(v)}편을 채워요. ` : ''}` + data.ais.filter((a) => data.pair.includes(a.name)).map((a) => (a.cm > v ? `${a.name} 기준 ${a.cm}cm까지 ${+(a.cm - v).toFixed(1)}cm 모자라요.` : `${a.name} 기준 ${a.cm}cm는 채웠어요.`)).join(' ');
-  if (v || had) $('intro').textContent = [v && `지금 ${v}cm`, had && `후보 ${had}개`].filter(Boolean).join(', ') + '가 저장돼 있어요. 폰을 세워 견줘 보세요.';
+  /* 카드 단면에도 내 이불 높이를 긋고, 바꾸면 몇 cm 두꺼워지는지 적는다 */
+  root.classList.toggle('has-bed', v > 0); root.style.setProperty('--mine', Math.min(v, 16));
+  document.querySelectorAll('.fig .mine em').forEach((e) => { e.textContent = v ? `내 이불 ${v}cm` : ''; });
+  document.querySelectorAll('.plus').forEach((e) => {
+    const lo = +(e.dataset.min - v).toFixed(1), hi = +(e.dataset.max - v).toFixed(1); e.hidden = !v;
+    e.textContent = hi < 0 ? `내 이불보다 ${-hi}cm 얇아요` : hi === 0 ? '내 이불과 두께가 같아요' : `내 이불보다 ${lo < hi && lo > 0 ? `${lo}~${hi}` : lo < hi ? `최대 ${hi}` : hi}cm 두꺼워져요`;
+  });
+  $('bed-share').hidden = !v; $('gauge-again').textContent = v ? '다시 재기' : '내 이불 두께 재기';
+  if (v) $('bed-say').textContent = `지금 ${v}cm예요. ${n ? `AI 바닥 기준 ${n}개 중 ${met(v)}개 통과. ` : ''}` + data.ais.filter((a) => data.pair.includes(a.name)).map((a) => (a.cm > v ? `${a.name} 기준 ${a.cm}cm까지 ${+(a.cm - v).toFixed(1)}cm 모자라요.` : `${a.name} 기준 ${a.cm}cm는 넘었어요.`)).join(' ');
+  if (v || had) $('intro').textContent = [v && `지금 ${v}cm`, had && `비교함 ${had}개`].filter(Boolean).join(', ') + '가 저장돼 있어요. 폰을 세워 견줘 보세요.';
 }
 $('bed-share').addEventListener('click', async () => { $('bed-note').textContent = await shareCard({ mine: bed.get(), bar: data.bar, met, count: data.guides.length, ais: data.ais, week: data.latestWeek, site: location.host + location.pathname }) || '잰 값은 이 브라우저에만 저장돼요.'; });
-const compared = () => [...picks.all(), ...(bed.get() ? [{ id: 'bed', name: '지금 깔고 자는 것', cm: bed.get() }] : [])];
+const compared = () => [...picks.all(), ...(bed.get() ? [{ id: 'bed', name: '내 이불', cm: bed.get() }] : [])];
 
 /* 겹쳐 비교: 두꺼운 것부터 뒤에 깔고, 바닥선을 맞춘다 */
 const TONE = ['#ead9bd', '#dcc39b', '#cfae7f', '#c49a68', '#b78653', '#a87343'];

@@ -1,4 +1,4 @@
-/* 지금 깔고 자는 이불·요의 두께를 화면에 대고 재고, 결과를 그림 한 장으로 만든다 */
+/* 내 이불 두께 재기: 이불·요의 두께를 화면에 대고 재고, 결과를 그림 한 장으로 만든다 */
 import { bed } from './local.js';
 const $ = (id) => document.getElementById(id);
 
@@ -10,7 +10,7 @@ export function setupGauge({ ppc, met, count, open, close, drag, done }) {
     const r = $('gauge-range'); r.max = max; r.value = cm; r.setAttribute('aria-valuetext', `${cm}cm`);
     r.style.setProperty('--p', ((cm - 0.5) / (max - 0.5)) * 100 + '%');
     $('gauge-mat').style.height = cm * ppc() + 'px'; $('gauge-cm').textContent = `${cm}cm`;
-    $('gauge-say').textContent = cm >= max ? '이 화면에서 잴 수 있는 끝이에요.' : count() ? `AI 안내 ${count()}편 중 ${met(cm)}편 충족` : `${cm}cm`;
+    $('gauge-say').textContent = cm >= max ? '이 화면에서 잴 수 있는 끝이에요.' : count() ? `AI 바닥 기준 ${count()}개 중 ${met(cm)}개 통과` : `${cm}cm`;
   }
   const set = (v) => { cm = v; draw(); };
   const start = () => { open($('gauge')); cm = bed.get() || 3; draw(); $('gauge-close').focus({ preventScroll: true }); };
@@ -33,7 +33,7 @@ export async function shareCard({ mine, bar, met, count, ais, week, site }) {
   const text = (t, x, y, w, s, color = '#222') => { font(w, s); g.fillStyle = color; g.fillText(t, x, y, 1080 - x - 60); };
   g.fillStyle = '#f7f5f0'; g.fillRect(0, 0, 1080, 1350); g.fillStyle = '#e2caa8'; g.fillRect(0, 1140, 1080, 210);
   text(`지금 내 바닥은 ${mine}cm`, 72, 150, 700, 78);
-  text(`AI 안내 ${count}편 중 ${met(mine)}편 충족`, 72, 226, 600, 44, '#9c472b');
+  text(`AI 바닥 기준 ${count}개 중 ${met(mine)}개 통과`, 72, 226, 600, 44, '#9c472b');
   text(mine < bar ? `${bar}cm까지 ${+(bar - mine).toFixed(1)}cm 모자라요` : `${bar}cm를 넘겼어요`, 72, 290, 500, 38, '#6b6157');
   const k = 640 / Math.max(mine, bar, 8);
   const block = (x, v, name, top, low) => {
@@ -41,7 +41,7 @@ export async function shareCard({ mine, bar, met, count, ais, week, site }) {
     g.fillStyle = low; g.fillRect(x, 1140 - h, 440, h); g.fillStyle = top; g.fillRect(x, 1140 - h, 440, lid); g.restore();
     text(`${v}cm`, x, 1140 - h - 24, 700, 46); text(name, x, 1196, 600, 34, '#3a2a22');
   };
-  block(72, mine, '지금 깔고 자는 것', '#e9e6df', '#cfc9bd'); block(568, bar, `${week.slice(5)} 주 AI 최소 기준`, '#fffaf0', '#e2c496');
+  block(72, mine, '내 이불', '#e9e6df', '#cfc9bd'); block(568, bar, `${week.slice(5)} 주 AI 최소 기준`, '#fffaf0', '#e2c496');
   text('가운데값 ' + ais.map((a) => `${a.name} ${a.cm}cm`).join(' · '), 72, 1252, 500, 27, '#5d4632');
   text(`출처: GenRank.com · 자체 분석, GenRank 공식 결과 아님 · ${site}`, 72, 1300, 400, 23, '#5d4632');
   const blob = await new Promise((r) => c.toBlob(r, 'image/png')), file = new File([blob], 'my-floor.png', { type: 'image/png' });

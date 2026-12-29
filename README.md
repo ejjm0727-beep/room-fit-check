@@ -11,7 +11,7 @@
 
 <sub>2026-12-27 주 AI 답변의 가장 낮은 바닥용 기준 · 출처: GenRank.com · 자체 분석, GenRank 공식 결과 아님</sub>
 
-| 8cm 실물 두께 | 꾹 눌러 보기 | 후보 겹쳐 비교 |
+| 8cm 실물 두께 | 꾹 눌러 보기 | 비교함에서 겹쳐 보기 |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/1-first-8cm.png" width="250" alt="8cm 토퍼가 실물 두께로 보이는 첫 화면"> | <img src="docs/screenshots/7-press-5cm.png" width="250" alt="5cm 토퍼를 꾹 눌러 바닥 가까이 꺼진 모습"> | <img src="docs/screenshots/8-compare.png" width="250" alt="담아 둔 토퍼 세 개의 두께를 겹쳐 비교한 모습"> |
 
@@ -42,10 +42,10 @@ GenRank.com의 질문 “[토퍼 매트리스 추천해 줘](https://www.genrank
 ## 할 수 있는 일
 
 - **AI마다 말한 두께 견주기**: 다섯 AI의 두께를 실제 cm 높이의 기둥으로 세웁니다. 기둥을 누르면 그 두께의 토퍼가 실물로 보입니다.
-- **지금 이불 재기**: 깔고 자는 이불이나 요의 모서리를 화면에 대고 선을 맞추면 두께가 나옵니다. AI 기준까지 몇 cm 모자란지 보고, 결과를 그림 한 장으로 보냅니다. 잰 값은 토퍼 위에 선으로 남아 다음에 열어도 바로 견줄 수 있습니다.
+- **내 이불 두께 재기**: 가로·세로 크기가 아니라, 바닥에 깐 이불·요 옆면 높이(cm)만 잽니다. 모서리를 살짝 들어 밑면을 검은 선에 대고, 빨간 선을 윗면에 맞춥니다. AI 기준까지 몇 cm 모자란지 보고, 결과를 그림 한 장으로 보냅니다. 잰 값은 토퍼 위에 선으로 남아 다음에 열어도 바로 견줄 수 있습니다.
 - **꾹 눌러 보기**: 토퍼 윗면이나 버튼을 누르면 푹 꺼집니다. 5cm는 바닥 가까이, 13cm는 한참 남습니다. 어느 두께든 똑같이 4.4cm 꺼진다고 가정한 참고용 그림이고, 압축률 실측값이 아닙니다.
-- **8cm 미달 9개 보기**: 제품마다 AI가 한 말, 질문 원문, GenRank.com 제품 페이지로 가는 링크를 함께 둡니다.
-- **내 토퍼 후보**: 추천 제품이나 직접 적은 상품을 담고 메모합니다. 2개 이상이면 실물 두께로 겹쳐 봅니다. 후보, 메모, 카드 보정값은 브라우저의 localStorage에만 저장합니다.
+- **제품 카드**: 토퍼 단면을 모두 같은 비율로 그리고 8cm 기준선을 그었습니다. 모자라면 빗금이 남고, 넘으면 선 위로 올라옵니다. 내 이불을 재면 카드마다 이불 높이 선과 몇 cm 두꺼워지는지가 함께 나옵니다. 제품마다 AI가 한 말, 질문 원문, GenRank.com 제품 페이지로 가는 링크를 함께 둡니다.
+- **내 비교함**: 추천 제품이나 직접 적은 상품을 넣고 메모합니다. 2개 이상이면 실물 두께로 겹쳐 봅니다. 비교함, 메모, 카드 보정값은 브라우저의 localStorage에만 저장합니다.
 - **바로 찾기**: 고른 두께를 검색어로 네이버쇼핑과 쿠팡을 엽니다. 광고나 제휴 링크가 아닙니다.
 - **지난주와 달라진 추천**: 새로 보인 제품과 빠진 제품을 보여 주고, 다음 월요일 알림(.ics)을 만듭니다.
 - **따로 열리는 주소**: 제품은 `/products/{slug}/`, 두께는 `/thickness/5cm/`~`/thickness/13cm/`, AI는 `/ai/gemini/`처럼 열립니다. 주소마다 제목, 설명, 공유 그림이 다릅니다.
@@ -72,10 +72,11 @@ npm test
 |---|---|
 | `scripts/build.mjs` | 메인 페이지, sitemap.xml, robots.txt |
 | `scripts/page-product.mjs`, `page-thickness.mjs`, `page-ai.mjs` | 제품 15개, 두께 9개, AI 5개의 주소와 제목·설명·공유 그림 |
+| `scripts/card.mjs` | 제품 카드의 두께 단면과 기준선 |
 | `scripts/shared.mjs` | 집계와 GenRank.com 질문·제품·카테고리 링크 |
 | `src/style.css` | 휴대폰 화면 배치와 색 |
 | `src/status.js` | 느린 응답, 실패, 빈 결과, 새 자료 안내와 다시 시도 |
-| `src/gauge.js` | 이불 두께 재기와 결과 그림 |
+| `src/gauge.js` | 내 이불 두께 재기와 결과 그림 |
 | `src/app.js`, `src/slab.js` | 두께 조절, 비교, 토퍼 단면 그리기 |
 
 ## 매주 자동 갱신
@@ -116,9 +117,9 @@ npm test
 
 ## 화면
 
-| AI마다 말한 두께 | 지금 이불과 견주기 | 카드로 맞추기 | 제품 | AI 안내 |
+| AI마다 말한 두께 | 내 이불 두께 재기 | 카드로 맞추기 | 제품 카드 | AI 안내 |
 |---|---|---|---|---|
-| ![AI마다 말한 두께](docs/screenshots/10-ai-thickness.png) | ![이불](docs/screenshots/9-my-bed.png) | ![카드](docs/screenshots/3-card-fit.png) | ![제품](docs/screenshots/4-products.png) | ![안내](docs/screenshots/5-answers.png) |
+| ![AI마다 말한 두께](docs/screenshots/10-ai-thickness.png) | ![내 이불 두께 재기](docs/screenshots/9-my-bed.png) | ![카드](docs/screenshots/3-card-fit.png) | ![제품](docs/screenshots/11-cards-my-bed.png) | ![안내](docs/screenshots/5-answers.png) |
 
 Playwright Chromium 390×844에서 찍었습니다. 본문은 처음 HTML에 들어 있고, 최신 자료(`data/topper.json`)를 뒤에서 확인합니다. 늦음, 실패, 빈 결과는 화면 아래에 ‘다시 시도’와 함께 나옵니다. `/?demo=slow`, `/?demo=error`, `/?demo=empty`에서 볼 수 있습니다.
 

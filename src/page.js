@@ -1,4 +1,4 @@
-/* 제품·두께별 페이지: 단면을 이 기기의 실제 크기로 그리고, 후보에 담는다 */
+/* 제품·두께별 페이지: 단면을 이 기기의 실제 크기로 그리고, 비교함에 넣는다 */
 import { slab } from './slab.js';
 import { guess, onPick, paintPicks, saved } from './local.js';
 const host = document.getElementById('topper'), cm = Number(host.dataset.cm), foam = slab(host);

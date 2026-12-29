@@ -1,6 +1,7 @@
 // 모든 페이지가 함께 쓰는 계산과 조각: 집계, 출처 링크, 머리말, 단면 그림 자리, 꼬리말
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { figure, verdict } from './card.mjs';
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const data = JSON.parse(await readFile(at('data/topper.json'), 'utf8'));
 const site = process.env.SITE_URL?.replace(/\/?$/, '/') ?? '';
@@ -38,13 +39,14 @@ const gap = highAi && highAi.cm > lowAi.cm ? +(highAi.cm - lowAi.cm).toFixed(1) 
 /* 더 두꺼워도 채우는 안내가 거의 늘지 않는 두께 */
 const enough = [...new Set(guides.map((g) => g.cm))].sort((a, b) => a - b).find((t) => met(t) >= n * 0.9);
 const byThick = (a, b) => a.max - b.max || a.min - b.min;
-const pickButton = (p) => `<button type="button" class="pick" data-pick="${esc(p.slug)}" data-name="${esc(p.short)}" data-min="${p.min}" data-max="${p.max}" aria-pressed="false">후보에 담기</button>`;
+const pickButton = (p) => `<button type="button" class="pick" data-pick="${esc(p.slug)}" data-name="${esc(p.short)}" data-min="${p.min}" data-max="${p.max}" aria-pressed="false">비교함에 넣기</button>`;
 const productRow = (p, up = '') => {
   const s = p.seen[0];
-  return `<li><button type="button" class="num" data-cm="${p.max}" aria-label="${range(p)}cm 실물로 보기">${range(p)}cm</button><div><a class="name" href="${up}products/${p.slug}/">${esc(p.short)}</a>
-<p class="full">${esc(p.name)}</p>
-<p class="meta">${p.bedToo ? '이름에 ‘침대’도 있음 · ' : ''}${p.max - p.min > 1 ? '두께 선택형 · ' : ''}${esc(s.ai)}, ${day(s.week)}${auto(s)} · ${link(s.week)} · ${entityLink(p)}</p>
-${pickButton(p)}</div></li>`;
+  return `<li><button${figure(p, bar, `${esc(p.short)} ${range(p)}cm, 실물로 보기`).slice(7)}<div><a class="name" href="${up}products/${p.slug}/">${esc(p.short)}</a>
+<p class="size"><b>${range(p)}cm</b> ${verdict(p, bar)}</p>
+<p class="plus" data-min="${p.min}" data-max="${p.max}" hidden></p>
+${pickButton(p)}</div>
+<p class="meta">${p.bedToo ? '이름에 ‘침대’도 있음 · ' : ''}${esc(AI[s.ai]?.[1] ?? s.ai)}, ${day(s.week)}${auto(s)}<span class="to">${link(s.week)} · <a href="${entityUrl(p)}" aria-label="GenRank.com 제품 페이지, ${esc(p.short)}">제품 페이지</a></span></p></li>`;
 };
 const rows = (list) => [...list].sort(byThick).map((p) => productRow(p)).join('\n');
 const guideRow = (g) => `<li><button type="button" class="num" data-cm="${g.cm}" aria-label="${g.cm}cm 실물로 보기">${g.cm}cm~</button><div><q>${esc(g.quote)}</q>
