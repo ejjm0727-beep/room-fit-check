@@ -3,14 +3,25 @@ export const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; /* 저장이 막힌 브라우저 */ } },
 };
-/* 맞추기 전에는 기기 종류로 어림한다 */
+/* 아이폰은 기종마다 1인치 픽셀 수가 정해져 있어 화면 규격으로 바로 맞춘다.
+   375×812는 크게 보기를 켠 큰 아이폰과 구별되지 않아 뺐다 */
+const IPHONE = { '390x844x3': 460, '393x852x3': 460, '402x874x3': 460, '420x912x3': 460, '428x926x3': 458, '430x932x3': 460, '440x956x3': 460, '414x896x3': 458, '414x896x2': 326, '375x667x2': 326 };
+export const iphone = () => {
+  if (!/iPhone/.test(navigator.userAgent)) return 0;
+  const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height), ppi = IPHONE[`${w}x${h}x${devicePixelRatio}`];
+  return ppi ? ppi / devicePixelRatio / 2.54 : 0;
+};
+/* 그 밖의 기기는 카드로 맞추기 전까지 종류로 어림한다 */
 export const guess = () => {
+  if (iphone()) return iphone();
   if (!matchMedia('(pointer:coarse)').matches) return 37.8;
   return Math.min(screen.width, screen.height) < 600 ? 60.4 : 52;
 };
 /* 휴대폰·태블릿·모니터의 실제 범위: 1mm에 2.0~7.0px */
 export const LOW = 20, HIGH = 70;
 export const saved = () => { const v = Number(store.get('ppc')) || 0; return v >= LOW && v <= HIGH ? v : 0; };
+
+export const bed = { get: () => { const v = Number(store.get('bed')); return v >= 0.5 && v <= 30 ? v : 0; }, set: (v) => store.set('bed', v) };
 
 let memory = null; // 저장이 막혀 있으면 이 화면에서만 기억한다
 export const picks = {

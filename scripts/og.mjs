@@ -2,16 +2,18 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { ais, highAi, lowAi, gap } from './shared.mjs';
 import { serve } from './serve.mjs';
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const data = JSON.parse(await readFile(at('data/topper.json'))), all = process.argv.includes('--all');
 const n = data.guides.length, met = data.guides.filter((g) => g.cm <= 8).length;
 const range = (p) => (p.min === p.max ? `${p.min}` : `${p.min}~${p.max}`);
 const jobs = [
-  { file: 'src/og.png', cm: 8, big: '맨바닥에 깔아도 돼?', small: `8cm 토퍼, AI 안내 ${n}편 중 ${met}편 충족`, tag: '8cm', always: true },
+  { file: 'src/og.png', cm: 8, big: '맨바닥에 깔아도 돼?', small: gap ? `같은 질문에 ${lowAi.name} ${lowAi.cm}cm, ${highAi.name} ${highAi.cm}cm` : `8cm 토퍼, AI 안내 ${n}편 중 ${met}편 충족`, tag: '8cm', always: true },
   ...data.products.map((p) => ({ file: `src/og/${p.slug}.png`, cm: p.max, big: p.short, small: '맨바닥에 깔아도 돼?', tag: `${range(p)}cm` })),
   // 두께·제품 그림에는 주마다 바뀌는 숫자를 넣지 않는다
   ...Array.from({ length: 9 }, (_, i) => i + 5).map((c) => ({ file: `src/og/${c}cm.png`, cm: c, big: `${c}cm 토퍼`, small: '맨바닥에 깔아도 돼?', tag: `${c}cm` })),
+  ...ais.map((a) => ({ file: `src/og/ai-${a.slug}.png`, cm: 8, big: a.name, small: '바닥 토퍼는 몇 cm부터라고 했을까', tag: '' })),
 ].filter((j) => all || j.always || !existsSync(at(j.file)));
 await mkdir(at('src/og/'), { recursive: true });
 const { base, close } = await serve(), browser = await chromium.launch();

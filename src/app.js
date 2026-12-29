@@ -1,5 +1,7 @@
 import { slab } from './slab.js';
-import { LOW, HIGH, guess, onPick, paintPicks, picks, saved, shop, store, toFind } from './local.js';
+import { watchData } from './status.js';
+import { setupGauge, shareCard } from './gauge.js';
+import { LOW, HIGH, bed, guess, iphone, onPick, paintPicks, picks, saved, shop, store, toFind } from './local.js';
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const demo = new URLSearchParams(location.search).get('demo');
@@ -39,6 +41,12 @@ function memoText() {
   return n ? `맨바닥에 깔 토퍼, ${cm}cm로 봄. AI 안내 ${n}편 중 ${met(cm)}편의 바닥용 기준을 채움.` : `맨바닥에 깔 토퍼, ${cm}cm로 봄.`;
 }
 const foam = slab($('topper'));
+const scaleName = () => (fitted ? '실물 크기' : iphone() ? '아이폰 규격 크기' : '어림 크기');
+/* 지금 깔고 자는 것의 높이를 토퍼 옆에 선으로 보여 준다 */
+function drawNow() {
+  const v = bed.get(); $('now').hidden = !v;
+  if (v) { $('now').style.bottom = `calc(var(--floor) + ${v * ppc}px)`; $('now-say').textContent = `지금 ${v}cm`; }
+}
 function draw(quick) {
   root.style.setProperty('--ppc', ppc + 'px');
   root.style.setProperty('--cm', cm);
@@ -54,8 +62,8 @@ function draw(quick) {
   $('topper').classList.toggle('behind', $('topper').offsetTop < $('wall').offsetHeight);
   $('range').style.setProperty('--p', ((cm - MIN) / (MAX - MIN)) * 100 + '%');
   $('over').textContent = `위로 ${hidden.toFixed(1)}cm 더`;
-  $('scale').textContent = fitted ? '실물 크기' : '어림 크기';
-  $('fit-open').textContent = fitted ? '카드로 다시 맞추기' : '카드로 실물 맞추기';
+  $('scale').textContent = scaleName();
+  drawNow();
   $('memo').textContent = memoText();
   $('find-cm').textContent = cm;
   $('naver').href = shop.naver(`바닥 토퍼 ${cm}cm`);
@@ -204,8 +212,8 @@ const smooth = () => (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'a
 $('find').addEventListener('click', (e) => {
   e.preventDefault();
   $('thin').open = true;
-  $('thin-title').scrollIntoView({ behavior: smooth() });
-  $('thin').firstElementChild.focus({ preventScroll: true });
+  $('ai-title').scrollIntoView({ behavior: smooth() });
+  $('ais').firstElementChild.focus({ preventScroll: true });
 });
 
 /* 내 토퍼 후보: 이 브라우저에만 저장한다 */
@@ -227,8 +235,9 @@ function drawPicks() {
       make('p', { className: 'acts' }, go(shop.naver(toFind(p.name)), '네이버쇼핑'), go(shop.coupang(toFind(p.name)), '쿠팡'), drop)));
   }));
   $('picks-none').hidden = list.length > 0;
-  $('compare-open').disabled = list.length < 2;
-  $('compare-open').textContent = list.length < 2 ? '2개 이상 담으면 겹쳐 볼 수 있어요' : `${list.length}개 실물 두께 겹쳐 비교`;
+  const total = compared().length;
+  $('compare-open').disabled = total < 2;
+  $('compare-open').textContent = total < 2 ? '2개 이상 담으면 겹쳐 볼 수 있어요' : `${total}개 실물 두께 겹쳐 비교`;
   $('fit-saved').textContent = fitted ? '카드로 맞춘 실물 크기가 이 브라우저에 저장돼 있어요.' : '아직 어림 크기예요. 첫 화면에서 카드로 맞추면 그 값도 저장돼요.';
 }
 $('own').addEventListener('submit', (e) => {
@@ -239,15 +248,26 @@ $('own').addEventListener('submit', (e) => {
   $('own-name').value = ''; drawPicks();
 });
 
+/* 지금 깔고 자는 것 */
+function drawBed() {
+  const v = bed.get(), n = data.guides.length, had = picks.all().length;
+  drawNow();
+  $('bed-share').hidden = !v; $('gauge-again').textContent = v ? '다시 재기' : '이불 두께 재기';
+  if (v) $('bed-say').textContent = `지금 ${v}cm예요. ${n ? `AI 안내 ${n}편 중 ${met(v)}편을 채워요. ` : ''}` + data.ais.filter((a) => data.pair.includes(a.name)).map((a) => (a.cm > v ? `${a.name} 기준 ${a.cm}cm까지 ${+(a.cm - v).toFixed(1)}cm 모자라요.` : `${a.name} 기준 ${a.cm}cm는 채웠어요.`)).join(' ');
+  if (v || had) $('intro').textContent = [v && `지금 ${v}cm`, had && `후보 ${had}개`].filter(Boolean).join(', ') + '가 저장돼 있어요. 폰을 세워 견줘 보세요.';
+}
+$('bed-share').addEventListener('click', async () => { $('bed-note').textContent = await shareCard({ mine: bed.get(), bar: data.bar, met, count: data.guides.length, ais: data.ais, week: data.latestWeek, site: location.host + location.pathname }) || '잰 값은 이 브라우저에만 저장돼요.'; });
+const compared = () => [...picks.all(), ...(bed.get() ? [{ id: 'bed', name: '지금 깔고 자는 것', cm: bed.get() }] : [])];
+
 /* 겹쳐 비교: 두꺼운 것부터 뒤에 깔고, 바닥선을 맞춘다 */
 const TONE = ['#ead9bd', '#dcc39b', '#cfae7f', '#c49a68', '#b78653', '#a87343'];
 function drawCompare() {
   const by = new Map();
-  for (const p of picks.all()) by.set(p.cm, [...(by.get(p.cm) || []), p]);
+  for (const p of compared()) by.set(p.cm, [...(by.get(p.cm) || []), p]);
   const rows = [...by].sort((a, b) => b[0] - a[0]);
   const top = rows[0][0], low = rows.at(-1)[0];
   $('compare-say').textContent = rows.length < 2 ? `모두 ${top}cm예요` : `두께 차이 최대 ${+(top - low).toFixed(1)}cm`;
-  $('compare-scale').textContent = fitted ? '실물 크기' : '어림 크기';
+  $('compare-scale').textContent = scaleName();
   const stack = $('stack'); stack.style.height = top * ppc + 'px';
   stack.replaceChildren(...rows.map(([c, ps], i) => {
     const li = make('li', {}, make('b', { textContent: `${c}cm` }), make('span', { textContent: ps.map((p) => p.name + (p.min && p.min !== p.cm ? `(${span(p)} 중 최대)` : '')).join(', ') }));
@@ -277,38 +297,7 @@ $('copy').addEventListener('click', async () => {
   catch { $('copied').textContent = '복사가 막혀 있어요. 위 문장을 길게 눌러 복사해 주세요.'; }
 });
 
-/* 최신 자료 확인. 처음 HTML에 본문이 들어 있어, 늦거나 실패해도 화면은 그대로 쓸 수 있다.
-   늦음·실패·빈 결과·새 자료는 화면 아래에 띄우고, 평소에는 첫 글 안에 한 줄로 둔다. */
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-let turn = 0;
-function say(kind, text, button) {
-  $('status').dataset.kind = kind;
-  $('status-text').textContent = text;
-  $('retry').hidden = !button; $('retry').textContent = button || ''; $('status-close').hidden = kind === 'ok' || kind === 'loading';
-}
-async function check() {
-  const mine = ++turn, week = data.latestWeek, ctl = new AbortController();
-  say('loading', '최신 자료를 불러오고 있어요.');
-  const slow = setTimeout(() => say('slow', `응답이 늦어지고 있어요. 그동안 ${week} 주 자료로 볼 수 있어요.`), 2500);
-  const stop = setTimeout(() => ctl.abort(), 15000);
-  try {
-    if (demo === 'slow') await wait(6000);
-    const res = demo === 'error' ? { ok: false, status: 503 } : await fetch('data/topper.json', { cache: 'no-cache', signal: ctl.signal });
-    if (!res.ok) throw Object.assign(new Error(), { why: `HTTP ${res.status}` });
-    const fresh = await res.json().catch(() => { throw Object.assign(new Error(), { why: '자료가 깨짐' }); });
-    if (mine !== turn) return;
-    clearTimeout(slow);
-    if (demo === 'empty' || !fresh.guides?.length || !fresh.products?.length) say('empty', '이번에는 두께를 말한 답변이 없어요. GenRank.com 원문에서 직접 볼 수 있어요.', '다시 시도');
-    else if (fresh.latestWeek > week) say('new', `${fresh.latestWeek} 주 자료가 올라왔어요.`, '새로 고치기');
-    else say('ok', `${week} 주 자료까지 담겨 있어요.`);
-  } catch (e) {
-    if (mine !== turn) return;
-    clearTimeout(slow);
-    say('error', `최신 자료를 불러오지 못했어요(${e.why || (e.name === 'AbortError' ? '15초 넘게 응답 없음' : '연결 안 됨')}). 지금 화면은 ${week} 주 자료예요.`, '다시 시도');
-  } finally { clearTimeout(slow); clearTimeout(stop); }
-}
-$('retry').addEventListener('click', () => ($('status').dataset.kind === 'new' ? location.reload() : check()));
-$('status-close').addEventListener('click', () => { $('status').dataset.kind = 'ok'; $('status-close').hidden = true; });
+watchData(data.latestWeek, demo);
 if (demo === 'empty') document.querySelectorAll('.rows').forEach((u) => { if (u.id !== 'picks') u.innerHTML = '<li style="display:block">보여 줄 답변이 없어요.</li>'; });
 if (['empty', 'slow', 'error'].includes(demo)) $('demo').hidden = false;
 
@@ -318,6 +307,6 @@ if (last && last < data.latestWeek) { $('since').hidden = false; $('since').text
 store.set('week', data.latestWeek);
 
 addEventListener('resize', () => { if (!$('fit').hidden) return layFit(); draw(true); if (!$('compare').hidden) drawCompare(); });
-onPick(drawPicks);
-draw(); paintPicks(); drawPicks();
-check();
+setupGauge({ ppc: () => ppc, met, count: () => data.guides.length, open: cover, close: uncover, drag, done: () => { draw(true); drawPicks(); drawBed(); } });
+onPick(() => { drawPicks(); drawBed(); });
+draw(); paintPicks(); drawPicks(); drawBed();

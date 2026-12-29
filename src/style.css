@@ -104,7 +104,7 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--acc
   h1{font-size:20px;line-height:24px}
   .wall header p,.hint{display:none!important}
   .find{margin-top:2px;min-height:44px;padding:3px 12px;border-radius:12px;font-size:13.5px;line-height:1.35}
-  .controls{margin-top:0}.controls button{font-size:12.5px;padding:0 9px;letter-spacing:-.02em}
+  .controls{margin-top:0}.controls button{font-size:12.5px;padding:0 9px;letter-spacing:-.03em}
   .feel{top:3px}
   .tag{margin-top:0;grid-template-columns:98px 1fr;grid-template-rows:32px;column-gap:8px;align-items:start}
   .cm{grid-row:1;font-size:38px;line-height:32px}.cm small{font-size:18px;margin-left:2px}
@@ -186,6 +186,8 @@ section>.note{margin-top:12px}
 .rows .full{margin-top:3px;font-size:14px;line-height:1.5;color:var(--soft)}
 .rows q{font-size:16px;line-height:1.5;quotes:"“" "”"}
 .rows .meta{font-size:13px;line-height:1.55;margin-top:6px;color:var(--soft)}
+.note a,footer a{display:inline-block;padding:12px 3px;margin:-12px -3px;font-weight:600}
+.sub .meta{font-size:13px;color:var(--soft)}
 .meta a{display:inline-block;padding:12px 4px 12px 0;margin:-10px 0;font-weight:600;color:#5d4632}
 h3{margin:36px 0 0;font-size:17px;line-height:1.4;font-weight:700;letter-spacing:-.02em}
 .wide{width:100%;min-height:52px;margin-top:18px}
@@ -204,6 +206,27 @@ input[type=text],select{width:100%;min-height:48px;padding:0 14px;border:1px sol
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chips a,.chips span{display:flex;align-items:center;justify-content:center;min-width:60px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--chip);font-weight:600;font-size:15px;text-decoration:none}
 .chips span{background:var(--ink);color:#fff}
+/* AI마다 말한 두께: 기둥 높이가 실제 cm */
+.ais{display:flex;align-items:flex-end;gap:6px;margin:22px -12px 0;padding:0 6px;border-bottom:14px solid #e2caa8}
+.ais button{flex:1;min-width:0;height:calc(var(--h)*var(--ppc));display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 2px;border-radius:14px 14px 3px 3px;background:linear-gradient(#fffaf0 27%,#f1dcb9 27% 62%,#dfc093 62%);box-shadow:inset 0 0 0 1px rgba(110,74,36,.16);font-size:13px;line-height:1.3;letter-spacing:-.03em}
+.ais b{font-size:25px;line-height:1.1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.ais b small{font-size:13px}
+.ais button>small{font-weight:500;color:#5d4632}
+.ais .on{background:linear-gradient(#f3e0d6 27%,#f1dcb9 27% 62%,#dfc093 62%)}
+.ais span{word-break:keep-all}
+@media(max-width:359px){.ais{gap:4px}.ais button{font-size:11.5px}.ais b{font-size:21px}}
+#bed-say+.row{margin-top:14px}
+.ais+.chips{margin-top:18px}.ais+.chips a{min-width:0;padding:0 12px;font-size:14px}
+/* 지금 깔고 자는 것 */
+.now{position:absolute;z-index:2;left:0;right:38px;height:0;border-top:2px dashed var(--accent);pointer-events:none}
+.now span{position:absolute;left:14px;bottom:5px;padding:3px 9px;border-radius:9px;background:#fffdfa;color:var(--accent);font-size:13px;font-weight:700;white-space:nowrap}
+.gauge{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--wall);user-select:none;-webkit-user-select:none}
+.gauge-body{position:relative;flex:1;min-height:0;cursor:ns-resize;touch-action:none;border-bottom:3px solid var(--ink)}
+.gauge-mat{position:absolute;left:0;right:0;bottom:0;border-top:3px solid var(--accent);background:#ecdfcb}
+.gauge-mat i{position:absolute;left:50%;top:-14px;width:44px;height:6px;margin-left:-22px;border-radius:3px;background:#c4a98a}
+.gauge-mat b{position:absolute;right:16px;bottom:8px;font-size:34px;line-height:1;letter-spacing:-.04em}
+.gauge-foot{padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.gauge-foot p{font-size:15px;font-weight:600}.gauge-foot .row{align-items:center;margin-top:4px}
+.gauge-foot .row button{flex:none;min-width:48px;font-size:20px}.gauge-foot #gauge-save{padding:0 20px;font-size:16px;background:var(--ink);color:#fff}
 /* 겹쳐 비교: 모두 같은 바닥선에서 시작하고 높이는 실제 두께 */
 .compare{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;height:100vh;height:100dvh;background:var(--wall)}
 .compare-top{display:flex;align-items:flex-start;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px 20px}
@@ -260,3 +283,6 @@ footer p+p{margin-top:8px}
   .tag{grid-column:2;grid-row:1/4;margin-top:0}
   .feel{top:104px}
 }
+
+h2{text-wrap:balance}
+@media(max-width:359px) and (max-height:640px){.aside{grid-row:2;grid-column:1/-1;display:flex;gap:10px}.src{grid-column:1/-1;grid-row:4;margin:2px 0 0}}

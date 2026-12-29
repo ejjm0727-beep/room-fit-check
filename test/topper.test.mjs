@@ -28,7 +28,7 @@ test('제품은 모두 이름에 바닥이 있고 침대 표시는 이름과 맞
 test('지어진 HTML에 답변·출처·원문 링크·제목이 들어 있다', () => {
   const h = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   for (const g of data.guides) assert.ok(h.includes(g.quote.slice(0, 12)), g.quote);
-  assert.ok((h.match(/출처: GenRank\.com/g) ?? []).length >= 4);
+  assert.ok((h.replace(/<[^>]+>/g, '').match(/출처: GenRank\.com/g) ?? []).length >= 4);
   assert.ok((h.match(/자체 분석, GenRank 공식 결과 아님/g) ?? []).length >= 4);
   const rows = h.match(/<li><button[\s\S]*?<\/li>/g);
   assert.equal(rows.length, data.guides.length + data.products.length);

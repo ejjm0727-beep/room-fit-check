@@ -82,6 +82,24 @@ const PAGE = {
   '프로젝트슬립 퍼펙션': 'projectsleep-perfection',
   '휴도 제주': 'hyudo-jeju',
 };
+// GenRank.com 제품 페이지(/ko-kr/e/이름). API 응답의 entities에 있는 이름만 쓴다.
+const ENTITY = {
+  '024home-5cm': '024홈-국민토퍼-5cm',
+  'atoandalo-believe': '아토앤알로-빌리프-알러지케어-침대-바닥-매트리스-토퍼',
+  'sonicsleep-latex': '소닉슬립-천연-라텍스-매트리스-침대-바닥-토퍼-싱글-ss-6cm',
+  'thericshome-7zone': '더릭스홈-7존-토퍼',
+  'sunihome-3fold': '수니홈-3단-접이식',
+  'sensemom-basic': '센스맘-베이직-바닥-자취방-원룸-차박-토퍼-매트리스-ss',
+  'havenhome-gureumi': '하벤홈-구르미-9존',
+  'arahome-3fold': '아라홈-3단-접이식-매트리스',
+  'amante-semimicro': '아망떼-먼지없는-세미마이크로-바닥-매트리스-토퍼',
+  '024home-8cm': '024홈-국민토퍼-8cm',
+  'toptopper-hard': '탑토퍼-매트리스-하드',
+  'samboonuiil-floor': '삼분의일-바닥-토퍼',
+  'jageunswimteo-floor': '작은쉼터-바닥토퍼',
+  'projectsleep-perfection': '프로젝트슬립-퍼펙션-토퍼-바닥용-메모리폼-토퍼-매트리스',
+  'hyudo-jeju': '휴도-편안한-제주-13cm-라텍스-본넬-스프링-바닥-3단-접이식-매트리스-토퍼-ms',
+};
 const cache = {};
 const load = (w) => cache[w] ??= JSON.parse(fs.readFileSync(new URL(`../data/cache/2026-${w}/questions/${SLUG}.json`, import.meta.url)));
 let checked = 0;
@@ -97,11 +115,14 @@ const products = PRODUCTS.map(([short, [min, max], name, ...seen]) => {
   if (!seen.some(([w, m]) => { try { must(w, m, name); return true; } catch { return false; } })) throw new Error(`상품명이 원문에 없음: ${name}`);
   for (const s of seen) must(...s);
   if (!PAGE[short]) throw new Error(`페이지 주소가 없음: ${short}`);
-  return { slug: PAGE[short], short, name, min, max, bedToo: name.includes('침대'), seen: seen.map(([w, m, quote]) => ({ week: `2026-${w}`, ai: MODEL[m][1], quote })) };
+  const entity = ENTITY[PAGE[short]];
+  if (!WEEKS.some((w) => load(w.slice(5)).responses.some((r) => r.entities?.some((e) => e.slug === entity)))) throw new Error(`API 응답에 없는 제품 페이지: ${entity}`);
+  return { slug: PAGE[short], entity, short, name, min, max, bedToo: name.includes('침대'), seen: seen.map(([w, m, quote]) => ({ week: `2026-${w}`, ai: MODEL[m][1], quote })) };
 });
 const answers = WEEKS.map((w) => ({ week: w, answers: load(w.slice(5)).responses.length }));
 const data = {
   source: 'GenRank.com', question: load('12-27').question.text, slug: SLUG, url: `https://www.genrank.com/ko-kr/q/${SLUG}`,
+  category: { name: '매트리스', url: `https://www.genrank.com/ko-kr/c/${load('12-27').question.categories[0]}` },
   latestWeek: WEEKS[0], firstWeek: WEEKS.at(-1), weeks: answers, totalAnswers: answers.reduce((a, b) => a + b.answers, 0), guides, products,
 };
 const out = new URL('../data/topper.json', import.meta.url);

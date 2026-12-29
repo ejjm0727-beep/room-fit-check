@@ -1,36 +1,54 @@
+<div align="center">
+
 # 맨바닥에 깔아도 돼?
 
-폰 세워 봐, 원룸 바닥 토퍼 사기 전에 실물 높이 확인.
+<a href="https://ejjm0727-beep.github.io/room-fit-check/"><img src="docs/buttons/try.svg" height="56" alt="🚀 지금 바로 써 보기"></a>
+<a href="https://www.youtube.com/watch?v=73c1gVlw8X8"><img src="docs/buttons/video.svg" height="56" alt="▶️ 50초 시연 영상"></a>
 
-사이트: https://ejjm0727-beep.github.io/room-fit-check/
+### ‘바닥’ 이름 달고 나온 토퍼 15개 중 9개(60%)가<br>AI 최소 기준 8cm 미달
 
-자취방 바닥에 깔 토퍼를 사기 전에, 폰을 방바닥에 세워 5~13cm 두께를 실물 크기로 보는 웹페이지입니다.
+폰을 방바닥에 세우면 5~13cm 토퍼 두께가 실물 크기로 보입니다. 설치도 가입도 없습니다.
 
-![첫 화면. 8cm 토퍼가 실물 두께로 보인다](docs/screenshots/1-first-8cm.png)
+<sub>2026-12-27 주 AI 답변의 가장 낮은 바닥용 기준 · 출처: GenRank.com · 자체 분석, GenRank 공식 결과 아님</sub>
+
+| 8cm 실물 두께 | 꾹 눌러 보기 | 후보 겹쳐 비교 |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/1-first-8cm.png" width="250" alt="8cm 토퍼가 실물 두께로 보이는 첫 화면"> | <img src="docs/screenshots/7-press-5cm.png" width="250" alt="5cm 토퍼를 꾹 눌러 바닥 가까이 꺼진 모습"> | <img src="docs/screenshots/8-compare.png" width="250" alt="담아 둔 토퍼 세 개의 두께를 겹쳐 비교한 모습"> |
+
+</div>
 
 ## 찾은 것
 
-GenRank.com의 질문 “토퍼 매트리스 추천해 줘”에 대한 10주 치(2026-10-25 주~2026-12-27 주) AI 답변 72편을 읽었습니다.
+**같은 질문을 해도 AI마다 바닥용 두께가 다릅니다.** Gemini는 7cm, ChatGPT는 10cm로 3cm 차이가 납니다. 답 하나만 보면 알 수 없고, GenRank.com처럼 여러 AI의 답을 매주 모아야 보이는 차이입니다.
+
+| AI | 바닥용 최소 두께(가운데값) | 범위 | 숫자로 말한 답 |
+|---|---|---|---|
+| [Gemini](https://ejjm0727-beep.github.io/room-fit-check/ai/gemini/) | 7cm | 7~10cm | 10편 |
+| [구글 AI 개요](https://ejjm0727-beep.github.io/room-fit-check/ai/google-ai-overview/) | 8cm | 5~10cm | 10편 |
+| [구글 AI 모드](https://ejjm0727-beep.github.io/room-fit-check/ai/google-ai-mode/) | 9cm | 7~9cm | 3편 |
+| [ChatGPT](https://ejjm0727-beep.github.io/room-fit-check/ai/chatgpt/) | 10cm | 10~11cm | 4편 |
+| [Copilot](https://ejjm0727-beep.github.io/room-fit-check/ai/copilot/) | 10cm | 9~10cm | 3편 |
+
+3편 이상 답한 AI만 견줬습니다. 편수가 적은 AI는 답이 더 모이면 값이 달라질 수 있습니다.
+
+GenRank.com의 질문 “[토퍼 매트리스 추천해 줘](https://www.genrank.com/ko-kr/q/home-mattresses-best-topper)”([매트리스 카테고리](https://www.genrank.com/ko-kr/c/products-home-mattresses))에 대한 10주 치(2026-10-25 주~2026-12-27 주) AI 답변 72편을 읽었습니다.
 
 - 맨바닥용 최소 두께를 숫자로 말한 답은 33편이고, 기준은 5cm부터 11cm까지 갈립니다. 7cm는 10편, **8cm는 19편**, 10cm는 32편의 기준을 채웁니다.
 - 추천 제품 가운데 이름에 ‘바닥’이 든 것은 15개입니다. 8cm보다 얇은 것이 9개, 8cm 이상이 5개, 두께를 고르는 것이 1개입니다. 9개는 이름에 ‘침대’도 함께 있어 침대 위에 까는 용도일 수 있습니다.
-
 - 2026-12-27 주에 AI가 말한 바닥용 최소 두께 가운데 가장 낮은 값이 8cm였습니다. ‘바닥’ 토퍼 15개 중 9개(60%)가 여기에 못 미칩니다.
 
 출처: GenRank.com. 자체 분석, GenRank 공식 결과 아님. 품질·판매 순위 아님.
 
 ## 할 수 있는 일
 
+- **AI마다 말한 두께 견주기**: 다섯 AI의 두께를 실제 cm 높이의 기둥으로 세웁니다. 기둥을 누르면 그 두께의 토퍼가 실물로 보입니다.
+- **지금 이불 재기**: 깔고 자는 이불이나 요의 모서리를 화면에 대고 선을 맞추면 두께가 나옵니다. AI 기준까지 몇 cm 모자란지 보고, 결과를 그림 한 장으로 보냅니다. 잰 값은 토퍼 위에 선으로 남아 다음에 열어도 바로 견줄 수 있습니다.
 - **꾹 눌러 보기**: 토퍼 윗면이나 버튼을 누르면 푹 꺼집니다. 5cm는 바닥 가까이, 13cm는 한참 남습니다. 어느 두께든 똑같이 4.4cm 꺼진다고 가정한 참고용 그림이고, 압축률 실측값이 아닙니다.
-- **8cm 미달 9개 보기**: 첫 화면의 한 줄을 누르면 제품과 GenRank.com 원문 링크가 펼쳐집니다.
+- **8cm 미달 9개 보기**: 제품마다 AI가 한 말, 질문 원문, GenRank.com 제품 페이지로 가는 링크를 함께 둡니다.
 - **내 토퍼 후보**: 추천 제품이나 직접 적은 상품을 담고 메모합니다. 2개 이상이면 실물 두께로 겹쳐 봅니다. 후보, 메모, 카드 보정값은 브라우저의 localStorage에만 저장합니다.
 - **바로 찾기**: 고른 두께를 검색어로 네이버쇼핑과 쿠팡을 엽니다. 광고나 제휴 링크가 아닙니다.
 - **지난주와 달라진 추천**: 새로 보인 제품과 빠진 제품을 보여 주고, 다음 월요일 알림(.ics)을 만듭니다.
-- **따로 열리는 주소**: 제품은 `/products/{slug}/`, 두께는 `/thickness/5cm/`~`/thickness/13cm/`입니다.
-
-| 5cm를 꾹 눌렀을 때 | 겹쳐 비교 |
-|---|---|
-| ![5cm 토퍼가 바닥 가까이 꺼진 모습](docs/screenshots/7-press-5cm.png) | ![후보 두께를 겹쳐 본 모습](docs/screenshots/8-compare.png) |
+- **따로 열리는 주소**: 제품은 `/products/{slug}/`, 두께는 `/thickness/5cm/`~`/thickness/13cm/`, AI는 `/ai/gemini/`처럼 열립니다. 주소마다 제목, 설명, 공유 그림이 다릅니다.
 
 ## 실행
 
@@ -47,6 +65,18 @@ npm test
 결과는 `dist/`에 정적 파일로 나옵니다. 배포할 때는 `SITE_URL=https://주소/ npm run build`로 canonical, 공유 그림 주소, sitemap을 넣습니다.
 
 답변을 다시 받으려면 `.env.example`을 `.env`로 복사해 키를 넣고 `npm run collect:weeks`, `npm run curate`를 차례로 실행합니다. 받은 원본은 `data/cache/`에만 두고 저장소에는 올리지 않습니다.
+
+## 코드 위치
+
+| 파일 | 하는 일 |
+|---|---|
+| `scripts/build.mjs` | 메인 페이지, sitemap.xml, robots.txt |
+| `scripts/page-product.mjs`, `page-thickness.mjs`, `page-ai.mjs` | 제품 15개, 두께 9개, AI 5개의 주소와 제목·설명·공유 그림 |
+| `scripts/shared.mjs` | 집계와 GenRank.com 질문·제품·카테고리 링크 |
+| `src/style.css` | 휴대폰 화면 배치와 색 |
+| `src/status.js` | 느린 응답, 실패, 빈 결과, 새 자료 안내와 다시 시도 |
+| `src/gauge.js` | 이불 두께 재기와 결과 그림 |
+| `src/app.js`, `src/slab.js` | 두께 조절, 비교, 토퍼 단면 그리기 |
 
 ## 매주 자동 갱신
 
@@ -73,7 +103,7 @@ npm test
 
 ## 실물 크기
 
-브라우저는 화면의 실제 cm를 알려 주지 않습니다. 처음에는 기기 종류로 어림하고 ‘어림 크기’라고 적습니다. 신용카드(85.60 × 53.98mm)를 화면에 대고 맞추면 그 값을 기기에 저장하고 ‘실물 크기’로 바꿉니다. 카드를 세로로 세워 맞추는 것이 기본이고, 눕혀서 짧은 변으로 맞출 수도 있습니다.
+브라우저는 화면의 실제 cm를 알려 주지 않습니다. 아이폰은 기종별 화면 규격(1인치 픽셀 수)으로 맞춰 카드 없이 바로 쓰고 ‘아이폰 규격 크기’라고 적습니다. 화면 확대를 켰거나 규격을 구별할 수 없는 기종은 카드로 맞추는 편이 정확합니다. 그 밖의 기기는 종류로 어림하고 ‘어림 크기’라고 적습니다. 신용카드(85.60 × 53.98mm)를 화면에 대고 맞추면 그 값을 기기에 저장하고 ‘실물 크기’로 바꿉니다. 카드를 세로로 세워 맞추는 것이 기본이고, 눕혀서 짧은 변으로 맞출 수도 있습니다.
 
 ## 데이터의 한계
 
@@ -86,12 +116,16 @@ npm test
 
 ## 화면
 
-| 5cm | 카드로 맞추기 | 제품 | AI 안내 |
-|---|---|---|---|
-| ![5cm](docs/screenshots/2-5cm.png) | ![카드](docs/screenshots/3-card-fit.png) | ![제품](docs/screenshots/4-products.png) | ![안내](docs/screenshots/5-answers.png) |
+| AI마다 말한 두께 | 지금 이불과 견주기 | 카드로 맞추기 | 제품 | AI 안내 |
+|---|---|---|---|---|
+| ![AI마다 말한 두께](docs/screenshots/10-ai-thickness.png) | ![이불](docs/screenshots/9-my-bed.png) | ![카드](docs/screenshots/3-card-fit.png) | ![제품](docs/screenshots/4-products.png) | ![안내](docs/screenshots/5-answers.png) |
 
 Playwright Chromium 390×844에서 찍었습니다. 본문은 처음 HTML에 들어 있고, 최신 자료(`data/topper.json`)를 뒤에서 확인합니다. 늦음, 실패, 빈 결과는 화면 아래에 ‘다시 시도’와 함께 나옵니다. `/?demo=slow`, `/?demo=error`, `/?demo=empty`에서 볼 수 있습니다.
 
 ## AI 도구
 
 Claude Code(Claude Opus 5.6)로 답변 분류, 코드, 문구, 검사를 만들었습니다. 글꼴은 Pretendard(SIL OFL 1.1)입니다.
+
+---
+
+자취방 토퍼 고를 때 도움 됐다면 오른쪽 위 ⭐ Star 한 번 눌러 주세요!

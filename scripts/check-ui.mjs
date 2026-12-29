@@ -150,10 +150,15 @@ try {
     })(),
     (async () => {
       const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q);
-      const nums = (await $('#find').innerText()).match(/(\d+)개 중 (\d+)개\((\d+)%\)가[\s\S]*?([\d.]+)cm 미달/).slice(1).map(Number), want = data.products.filter((p) => p.max < nums[3]).length;
-      assert.deepEqual(nums.slice(0, 3), [data.products.length, want, Math.round(want / data.products.length * 100)]);
-      assert.equal(await $('#thin').getAttribute('open'), null); await $('#find').click(); await page.waitForTimeout(900);
-      assert.equal(await $('#thin li:visible').count(), want); assert.equal(await $('#thin li .meta a[href*="genrank.com"]').count(), want); assert.ok((await $('#thin-title').boundingBox()).y < 80);
+      const line = await $('#find').innerText(), nums = line.match(/(\d+)개 중 (\d+)개 ([\d.]+)cm 미달/).slice(1).map(Number), want = data.products.filter((p) => p.max < nums[2]).length;
+      assert.deepEqual(nums.slice(0, 2), [data.products.length, want]); assert.ok((await $('#find').boundingBox()).height < 80, '첫 화면 발견이 두 줄을 넘음');
+      await $('#find').click(); await page.waitForTimeout(900); assert.ok((await $('#ai-title').boundingBox()).y < 80);
+      // AI별 기둥: 원자료의 가운데값과 같고, 그려진 높이가 실제 cm다
+      const g0 = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc')));
+      const mid = Object.values(Object.groupBy(data.guides, (g) => g.ai)).filter((l) => l.length >= 3).map((l) => l.map((g) => g.cm).sort((a, b) => a - b)).map((c) => c[(c.length - 1) >> 1]).sort((a, b) => a - b);
+      const cols = await page.evaluate(() => [...document.querySelectorAll('#ais button')].map((e) => [Number(e.dataset.cm), e.getBoundingClientRect().height, e.scrollWidth > e.clientWidth]));
+      assert.deepEqual(cols.map((c) => c[0]), mid); for (const [c, h, cut] of cols) { assert.ok(Math.abs(h - c * g0) < 0.5, `${c}cm 기둥 높이 ${h}`); assert.ok(!cut); }
+      assert.equal(await $('#thin li:visible').count(), want); assert.equal(await $('#thin li .meta a[href*="genrank.com/ko-kr/e/"]').count(), want);
       assert.ok(await $('#compare-open').isDisabled());
       for (const i of [0, want]) await $('.pick').nth(i).click();
       await $('#own-name').fill(shots ? '보고 있는 토퍼' : '<b>내가 본</b> 토퍼'); await $('#own-cm').selectOption('9.5'); await $('#own button').click();
@@ -173,7 +178,23 @@ try {
       await ctx.close(); pass('첫 화면 발견 → 목록 펼침, 후보 담기·메모·직접 입력·겹쳐 비교, 쇼핑 검색, 월요일 .ics, 지난 방문 안내');
     })(),
     (async () => {
-      const paths = [...data.products.map((p) => `products/${p.slug}/`), ...Array.from({ length: 9 }, (_, i) => `thickness/${i + 5}cm/`)], seen = { title: new Set(), desc: new Set() };
+      const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q); await $('#gauge-open').click();
+      const ppc = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))), mat = async () => (await $('#gauge-mat').boundingBox()).height / ppc;
+      await $('#gauge-range').fill('3.4'); assert.ok(Math.abs(await mat() - 3.4) < 0.03); assert.match(await $('#gauge-say').innerText(), said(3.4));
+      const y = (await $('#gauge-mat').boundingBox()).y; await page.mouse.move(150, y + 40); await page.mouse.down(); await page.mouse.move(150, y + 40 - ppc, { steps: 6 }); await page.mouse.up(); assert.equal(await $('#gauge-cm').innerText(), '4.4cm');
+      await $('#gauge-less').click(); await $('#gauge-save').click(); assert.match(await $('#bed-say').innerText(), /지금 4\.3cm/); await page.reload(); assert.match(await $('#intro').innerText(), /4\.3cm/);
+      const [line, floor] = [await $('#now').boundingBox(), await $('#topper').boundingBox()]; assert.ok(Math.abs((floor.y + floor.height - line.y) / ppc - 4.3) < 0.08, '지금 두께 선 위치');
+      if (shots) { await $('#ai-title').scrollIntoViewIfNeeded(); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500); await page.screenshot({ path: new URL('../docs/screenshots/9-my-bed.png', import.meta.url).pathname }); }
+      const [img] = await Promise.all([page.waitForEvent('download'), $('#bed-share').click()]); assert.ok((await readFile(await img.path())).length > 20000);
+      await $('#thin summary').click(); await $('.pick').first().click(); assert.ok(await $('#compare-open').isEnabled()); await $('#compare-open').click(); assert.match(await $('#stack').innerText(), /지금 깔고 자는 것/); assert.deepEqual(errors, []); await ctx.close();
+      for (const [w, h] of [[320, 480], [390, 600]]) { const o = await open(phone(w, h)); await o.page.locator('#gauge-open').click(); await o.page.locator('#gauge-range').focus(); await o.page.keyboard.press('End');
+        assert.deepEqual(await o.page.evaluate(() => [...document.querySelectorAll('#gauge button,#gauge input')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.bottom > innerHeight || Math.min(b.width, b.height) < 43.5; }).map((e) => e.id)), [], `${w}×${h} 재기 화면`); assert.ok((await o.page.locator('#gauge-mat').boundingBox()).y >= 0); await o.ctx.close(); }
+      const ip = await open(phone(390, 844, { deviceScaleFactor: 3, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' })); assert.equal(await ip.page.locator('#scale').innerText(), '아이폰 규격 크기');
+      assert.ok(Math.abs(await ip.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))) - 460 / 3 / 2.54) < 0.01); await ip.ctx.close();
+      pass('지금 이불 재기: 선 높이 = 표시 cm, 저장·결과 그림·비교에 반영, 작은 화면에서도 조작 가능, 아이폰은 카드 없이 규격으로 맞춤');
+    })(),
+    (async () => {
+      const paths = [...data.products.map((p) => `products/${p.slug}/`), ...Array.from({ length: 9 }, (_, i) => `thickness/${i + 5}cm/`), ...(await (await fetch(base + 'sitemap.xml')).text()).match(/ai\/[\w-]+\//g) ?? []], seen = { title: new Set(), desc: new Set() };
       const { ctx, page, errors } = await open(phone(390, 844)); const linked = await page.evaluate(() => [...document.querySelectorAll('main a')].map((a) => a.getAttribute('href')));
       for (const p of paths) {
         assert.ok(linked.includes(p), `메인에서 ${p}로 가는 링크 없음`);
@@ -184,7 +205,7 @@ try {
       }
       assert.equal(seen.title.size, paths.length); assert.equal(seen.desc.size, paths.length); assert.deepEqual(errors, []);
       await page.goto(base + `products/${data.products[0].slug}/`); await page.locator('.pick').click(); await page.goto(base); assert.equal(await page.locator('#picks > li').count(), 1);
-      await ctx.close(); pass(`제품·두께 페이지 ${paths.length}개: 고유 제목·설명, 메인 연결, 깨진 링크 0, 넘침 0`);
+      await ctx.close(); pass(`제품·두께·AI 페이지 ${paths.length}개: 고유 제목·설명, 메인 연결, 깨진 링크 0, 넘침 0`);
     })(),
     (async () => {
       const { ctx, page } = await open(phone(390, 844, { javaScriptEnabled: false }));
@@ -198,7 +219,7 @@ try {
     await page.locator('#range').fill('5'); await drawnCm(page); await page.locator('#range').blur(); await page.screenshot({ path: S('2-5cm') });
     await page.locator('#range').fill('8'); await page.locator('#fit-open').click(); await page.screenshot({ path: S('3-card-fit') }); await page.setViewportSize({ width: 390, height: 664 }); await page.waitForTimeout(200); await page.screenshot({ path: S('3b-card-fit-inapp') }); await page.locator('#fit-range').focus(); await page.keyboard.press('End'); await page.locator('#fit-range').blur(); await page.screenshot({ path: S('3c-card-fit-max') }); await page.locator('#fit-turn').click(); await page.screenshot({ path: S('3d-card-fit-flat') }); await page.setViewportSize({ width: 390, height: 844 }); await page.locator('#fit-cancel').click();
     await page.locator('#range').fill('5'); await drawnCm(page); await page.locator('#press').dispatchEvent('pointerdown'); await page.waitForTimeout(900); await page.screenshot({ path: S('7-press-5cm') }); await page.evaluate(() => dispatchEvent(new Event('pointerup')));
-    await page.locator('#find').click(); await page.waitForTimeout(3000); await page.screenshot({ path: S('4-products') });
+    await page.locator('#find').click(); await page.waitForTimeout(3000); await page.screenshot({ path: S('10-ai-thickness') }); await page.locator('#thin-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.waitForTimeout(300); await page.screenshot({ path: S('4-products') });
     await page.getByRole('heading', { name: 'AI는 바닥용을' }).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('5-answers') }); await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.screenshot({ path: S('6-source-button') }); await ctx.close();
   }
   console.log(`${ok}개 묶음 통과`);

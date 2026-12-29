@@ -21,6 +21,9 @@ const cut = (raw, at) => {
 const number = (cm) => new RegExp(`(?<![~\\-–.\\d]\\s?)${String(cm).replace('.', '\\.')}\\s*(?:cm|㎝|센티|[~\\-–])`, 'i');
 // "[3] [상품명]" 꼴의 출처 목록은 다른 제품의 이름이라 안내나 두께로 읽지 않는다.
 const listed = (q) => /^\s*\[\d+\]/.test(q);
+// 같은 답변의 entities에서 이 제품의 GenRank 페이지 이름을 찾는다. 없으면 질문 페이지로만 잇는다.
+const key = (s) => s.replace(/[\s\-]/g, '').toLowerCase();
+const entityOf = (r, name) => (r.entities ?? []).filter((e) => e.slug && key(e.name).length > 5 && (key(name).includes(key(e.name)) || key(e.name).includes(key(name)))).sort((a, b) => b.name.length - a.name.length)[0]?.slug;
 const shortName = (n) => { let out = ''; for (const w of n.split(' ')) { if (out && (out + ' ' + w).length > 16) break; out += (out ? ' ' : '') + w; } return out; };
 
 export function addWeek(old, result) {
@@ -46,7 +49,7 @@ export function addWeek(old, result) {
       if (cm && !inside(...cm)) { skipped.push(`두께 ${cm.join('~')}cm: ${name}`); continue; }
       const quote = cm ? cut(norm(p.quote), number(cm[0])) : name;
       if (!text.includes(name) || !text.includes(quote)) { skipped.push(`제품 대조 실패: ${name}`); continue; }
-      if (!known) data.products.push(known = { slug: 'p-' + createHash('sha1').update(name).digest('hex').slice(0, 8), short: shortName(name), name, min: cm[0], max: cm[1], bedToo: name.includes('침대'), auto: true, seen: [] });
+      if (!known) data.products.push(known = { slug: 'p-' + createHash('sha1').update(name).digest('hex').slice(0, 8), entity: entityOf(r, name), short: shortName(name), name, min: cm[0], max: cm[1], bedToo: name.includes('침대'), auto: true, seen: [] });
       if (!known.seen.some((s) => s.week === week)) known.seen.push({ week, ai, quote, auto: true });
     }
   }
