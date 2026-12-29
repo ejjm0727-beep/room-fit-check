@@ -102,6 +102,12 @@ try {
       assert.ok(gap >= 0, `${w}×${h} 글꼴 없이 ${-gap}px 가림`); await ctx.close(); pass(`${w}×${h}: 웹 글꼴이 막혀도 8cm 토퍼가 글씨를 가리지 않음 (여유 ${gap.toFixed(0)}px)`);
     }),
     (async () => {
+      const { ctx, page } = await open(phone(390, 844)); await page.locator('#fit-open').click(); assert.match(await page.locator('#fit-text').innerText(), /세운/);
+      await page.addStyleTag({ content: '.fit{height:663px!important;bottom:auto}' }); await page.waitForTimeout(150);
+      const m = await page.evaluate(() => [document.querySelector('#fit-text').textContent, document.querySelector('#card').getBoundingClientRect().top - document.querySelector('.fit-top').getBoundingClientRect().bottom]);
+      assert.match(m[0], /눕힌/); assert.ok(m[1] > 16, `선이 버튼에 ${m[1]}px`); await ctx.close(); pass('보정 화면이 열린 뒤 높이가 줄어도 카드를 눕혀 다시 배치');
+    })(),
+    (async () => {
       const { ctx, page } = await open(phone(390, 844), '?demo=error'); await page.locator('#retry').waitFor(); assert.match(await page.locator('#status').innerText(), /HTTP 503/);
       await page.goto(base + '?demo=empty'); await page.getByText('두께를 말한 답변이 없어요').waitFor(); assert.match(await page.locator('#said').innerText(), /안내가 없어요/);
       await page.goto(base + '?demo=slow'); await page.getByText('확인이 늦어지고 있어요').waitFor({ timeout: 4500 }); await page.getByText('까지 담겨 있어요').waitFor({ timeout: 5000 });

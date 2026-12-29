@@ -112,7 +112,7 @@ function drawFit() {
 /* 세운 카드가 버튼 아래에 다 들어가지 않는 화면에서는 카드를 눕혀 짧은 변으로 잰다 */
 function layFit() {
   const room = $('fit').clientHeight - $('fit-top').offsetHeight - parseFloat(getComputedStyle($('card')).bottom);
-  side = room < 8.56 * ppc + 16 ? 5.398 : 8.56;
+  side = room < 8.56 * ppc + 32 ? 5.398 : 8.56;
   $('fit-text').textContent = side === 8.56 ? '세운 카드의 위쪽 끝에 선을 맞추세요' : '눕힌 카드의 위쪽 끝에 선을 맞추세요';
   drawFit();
 }
@@ -138,6 +138,8 @@ $('fit-less').addEventListener('click', () => setPpc(ppc - 0.25));
 $('fit-more').addEventListener('click', () => setPpc(ppc + 0.25));
 $('fit-save').addEventListener('click', () => { fitted = ppc; store.set('ppc', ppc); closeFit(); });
 $('fit-cancel').addEventListener('click', cancelFit);
+/* iOS는 주소창 때문에 화면이 열린 뒤에야 높이가 정해진다. 바뀔 때마다 다시 놓는다 */
+if (window.ResizeObserver) { const seen = new ResizeObserver(() => { if (!$('fit').hidden) layFit(); }); seen.observe($('fit')); seen.observe($('fit-top')); }
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('fit').hidden) cancelFit(); });
 
 document.addEventListener('click', (e) => {
