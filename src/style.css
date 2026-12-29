@@ -93,16 +93,23 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px var(--acc
   .week::before,.own::after{content:none}
 }
 
-/* 신용카드 맞추기 */
-.fit{position:absolute;inset:0;background:var(--wall)}
-.fit-top{padding:14px 20px;max-width:540px}
-.fit-top p{font-size:15px;line-height:1.45;margin-bottom:10px}
+/* 신용카드 맞추기: 메인 화면을 숨기고 그 위를 불투명하게 덮는다 */
+.fitting .room,.fitting main{visibility:hidden}
+.fit{--b:calc(env(safe-area-inset-bottom,0px) + 14px);position:fixed;inset:0;z-index:9999;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#f7f5f0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fit-top{position:relative;z-index:1;max-width:520px;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 16px) 0 calc(env(safe-area-inset-left,0px) + 16px)}
+.fit-top p{font-size:16px;line-height:24px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.fine{display:flex;align-items:center;gap:12px;margin-top:6px}
+.fine button{flex:none;width:48px;padding:0;font-size:20px;background:#ebe6dc}
+.fit-top .row{margin-top:6px}
 .fit-top .row button{background:#ebe6dc}
-.fit-top .row .save{background:var(--ink);color:#fff}
-.card{position:absolute;left:0;bottom:0;border:solid var(--accent);border-width:1.5px 1.5px 0 0;border-radius:0 13px 0 0;background:#ecdfcb}
-.card span{position:absolute;left:20px;bottom:20px;font-size:14px;font-weight:500;color:#5d4632;max-width:200px}
-.card i{position:absolute;left:0;right:0;top:-24px;height:48px;cursor:ns-resize;touch-action:none}
-.card i::before{content:"";position:absolute;top:34px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#c4a98a}
+.fit-top .row .save{flex:2;background:var(--ink);color:#fff}
+.card{position:absolute;left:calc(env(safe-area-inset-left,0px) + 14px);bottom:var(--b);border-top:2px solid var(--accent);background:#ecdfcb}
+/* 움직이지 않는 왼쪽·아래 기준선. 화면 끝까지 이어진다 */
+.card::before{content:"";position:absolute;left:-2px;bottom:-2px;width:100vw;height:2px;background:var(--ink)}
+.card::after{content:"";position:absolute;left:-2px;bottom:-2px;width:2px;height:calc(100% + 4px);background:var(--ink)}
+.card span{position:absolute;left:18px;bottom:20px;font-size:14px;font-weight:500;color:#5d4632;white-space:nowrap}
+.card i{position:absolute;left:0;right:0;top:-24px;height:52px;cursor:ns-resize;touch-action:none}
+.card i::before{content:"";position:absolute;top:36px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#c4a98a}
 
 /* 아래 이어지는 글 */
 main{max-width:680px;margin:0 auto;padding:0 24px 80px}
@@ -153,8 +160,6 @@ footer p+p{margin-top:8px}
   .controls{margin-top:20px}.controls button{font-size:14px;padding:0 16px}
   .tag{margin-top:20px}.cm{font-size:104px}.cm small{font-size:36px}.said{font-size:22px}.src{font-size:13px}
   .ruler{right:0;width:46px}
-  .card span{max-width:none}
-  .fit-top{padding:28px 40px}
 }
 @media (min-width:1000px){
   :root{--side:48px}

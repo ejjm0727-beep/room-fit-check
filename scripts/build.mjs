@@ -67,10 +67,15 @@ ${site ? `<link rel="canonical" href="${site}">\n<meta property="og:url" content
 </div>
 </div>
 <ul class="ruler" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<li style="--n:${i + 1}"><span>${i + 1}</span></li>`).join('')}</ul>
-<div class="fit" id="fit" hidden>
-<div class="fit-top"><p id="fit-text"></p><div class="row"><button type="button" id="fit-less" aria-label="조금 작게">−</button><button type="button" id="fit-more" aria-label="조금 크게">+</button><button type="button" id="fit-cancel">취소</button><button type="button" class="save" id="fit-save">맞췄어요</button></div></div>
-<div class="card" id="card"><i id="card-edge"></i><span>여기에 카드를 대세요</span></div>
 </div>
+
+<div class="fit" id="fit" role="dialog" aria-modal="true" aria-labelledby="fit-text" hidden>
+<div class="fit-top" id="fit-top">
+<p id="fit-text"></p>
+<div class="fine"><button type="button" id="fit-less" aria-label="조금 작게">−</button><input type="range" id="fit-range" step="0.05" aria-label="카드 크기 맞추기"><button type="button" id="fit-more" aria-label="조금 크게">+</button></div>
+<div class="row"><button type="button" id="fit-cancel">닫기</button><button type="button" class="save" id="fit-save">맞춤 완료</button></div>
+</div>
+<div class="card" id="card"><i id="card-edge"></i><span>카드를 왼쪽 아래 선에 대세요</span></div>
 </div>
 
 <main>

@@ -70,8 +70,21 @@ try {
       assert.ok(down - rest > 6, `눌림 ${down - rest}`); assert.ok(Math.abs(back - rest) < 0.5, `복원 ${back - rest}`); assert.equal(await page.locator('#cm').innerText(), '7');
       await ctx.close(); pass('그림 높이 = 표시 cm, 누르면 꺼졌다 돌아옴, 끌기·키보드·목록으로 두께가 바뀌고 다시 열어도 남음');
     })(),
-    ...[[390, 844, 8.56], [390, 600, 5.398], [1280, 800, 8.56], [320, 568, 5.398]].map(async ([w, h, side]) => {
+    ...[[390, 844, 8.56], [390, 600, 5.398], [1280, 800, 8.56], [320, 568, 5.398], [390, 664, 5.398], [390, 720, 8.56], [430, 932, 8.56]].map(async ([w, h, side]) => {
       const { ctx, page } = await open(phone(w, h));
+      await page.evaluate(() => { scrollTo(0, 60); document.querySelector("#fit-open").click(); });
+      const cover = await page.evaluate(() => {
+        const f = document.querySelector('#fit'), r = f.getBoundingClientRect(), outside = [];
+        for (let x = 4; x < innerWidth; x += 12) for (let y = 4; y < innerHeight; y += 12) { const e = document.elementFromPoint(x, y); if (!f.contains(e)) outside.push([x, y, e?.id || e?.className]); }
+        const seen = [...document.querySelectorAll('.room *, main *')].filter((e) => getComputedStyle(e).visibility !== 'hidden').length;
+        const box = (q) => document.querySelector(q).getBoundingClientRect(), cut = [...f.querySelectorAll('button,input,p')].filter((e) => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight || (e.tagName !== 'P' && b.height < 43.5); }).map((e) => e.id);
+        return { outside, seen, cut, full: r.top === 0 && r.left === 0 && r.width >= document.documentElement.clientWidth && r.height === innerHeight, bg: getComputedStyle(f).backgroundColor, lines: box('#fit-text').height, over: document.documentElement.scrollWidth - innerWidth };
+      });
+      assert.deepEqual(cover, { outside: [], seen: 0, cut: [], full: true, bg: 'rgb(247, 245, 240)', lines: 24, over: 0 }, `${w}×${h} 보정 화면`);
+      await page.mouse.move(w / 2, h / 2); if (w > 700) await page.mouse.wheel(0, 500); assert.equal(await page.evaluate(() => scrollY), 0, '보정 중 스크롤됨');
+      await page.locator('#fit-range').focus(); const v0 = await page.locator('#fit-range').inputValue(); await page.keyboard.press('ArrowRight'); assert.notEqual(await page.locator('#fit-range').inputValue(), v0);
+      await page.locator('#fit-cancel').click();
+      assert.deepEqual(await page.evaluate(() => [scrollY, document.body.getAttribute('style') || '', getComputedStyle(document.querySelector('h1')).visibility, localStorage.getItem('ppc')]), [60, '', 'visible', null], '닫기 뒤 복구');
       await page.locator('#fit-open').click();
       const fits = await page.evaluate(() => { const c = document.querySelector('#card').getBoundingClientRect(), t = document.querySelector('.fit-top').getBoundingClientRect(); return t.bottom <= c.top; });
       assert.ok(fits, `${w}×${h} 카드가 버튼을 가림`);
@@ -80,7 +93,7 @@ try {
       const ppc = await page.evaluate(() => Number(localStorage.getItem('ppc')));
       assert.ok(Math.abs(card.height - side * ppc) < 0.1, `카드 높이 ${card.height} / ${side * ppc}`);
       await page.reload(); assert.ok(Math.abs(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))) - ppc) < 0.01);
-      assert.equal(await page.locator('#scale').innerText(), '실물 크기'); await ctx.close(); pass(`${w}×${h}: 카드 ${side * 10}mm로 맞춘 값이 토퍼 cm에 그대로 쓰이고 저장됨`);
+      assert.equal(await page.locator('#scale').innerText(), '실물 크기'); await ctx.close(); pass(`${w}×${h}: 보정 화면 겹침 0, 스크롤 복구, 카드 ${(side * 10).toFixed(1)}mm로 맞춘 값이 토퍼 cm에 그대로 쓰이고 저장됨`);
     }),
     ...[[390, 664], [360, 740], [390, 844]].map(async ([w, h]) => {
       const ctx = await browser.newContext(phone(w, h)), page = await ctx.newPage();
@@ -105,7 +118,7 @@ try {
     const { ctx, page } = await open(phone(390, 844)); await page.getByText('까지 담겨 있어요').waitFor();
     await page.screenshot({ path: S('1-first-8cm') });
     await page.locator('#range').fill('5'); await drawnCm(page); await page.locator('#range').blur(); await page.screenshot({ path: S('2-5cm') });
-    await page.locator('#range').fill('8'); await page.locator('#fit-open').click(); await page.screenshot({ path: S('3-card-fit') }); await page.locator('#fit-cancel').click();
+    await page.locator('#range').fill('8'); await page.locator('#fit-open').click(); await page.screenshot({ path: S('3-card-fit') }); await page.setViewportSize({ width: 390, height: 664 }); await page.waitForTimeout(200); await page.screenshot({ path: S('3b-card-fit-inapp') }); await page.setViewportSize({ width: 390, height: 844 }); await page.locator('#fit-cancel').click();
     await page.locator('h2').nth(1).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('4-products') });
     await page.locator('h2').nth(2).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('5-answers') }); await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.screenshot({ path: S('6-source-button') }); await ctx.close();
     const og = await open({ viewport: { width: 1200, height: 630 } }); await og.page.evaluate(() => localStorage.setItem('ppc', '42')); await og.page.reload(); await og.page.evaluate(() => document.fonts.ready); await og.page.addStyleTag({ content: ':root{--ppc:42px!important}.room{height:630px!important}.controls,.aside{display:none!important}.wall{padding:44px 90px 0 56px}h1{font-size:64px!important}.wall header p{font-size:24px!important}.long{display:none}.tag{min-width:0}.cm{font-size:124px}.cm small{font-size:44px}.said{font-size:25px}.src{font-size:14px}' });

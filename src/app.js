@@ -100,27 +100,45 @@ $('range').addEventListener('input', (e) => setCm(Number(e.target.value)));
 $('mute').addEventListener('click', () => { muted = !muted; store.set('muted', muted ? '1' : '0'); draw(); if (!muted) tick(); });
 
 /* 신용카드로 실물 크기 맞추기. ISO/IEC 7810 ID-1: 85.60 × 53.98mm */
-let before = 0, side = 8.56;
+let before = 0, side = 8.56, scrolled = 0;
 function drawFit() {
   root.style.setProperty('--ppc', ppc + 'px');
   $('card').style.height = side * ppc + 'px';
   $('card').style.width = (side === 8.56 ? 5.398 : 8.56) * ppc + 'px';
+  const r = $('fit-range');
+  r.min = Math.min(guess() * 0.75, ppc); r.max = Math.max(guess() * 1.3, ppc); r.value = ppc;
+  r.style.setProperty('--p', ((ppc - r.min) / (r.max - r.min)) * 100 + '%');
+}
+/* 세운 카드가 버튼 아래에 다 들어가지 않는 화면에서는 카드를 눕혀 짧은 변으로 잰다 */
+function layFit() {
+  const room = $('fit').clientHeight - $('fit-top').offsetHeight - parseFloat(getComputedStyle($('card')).bottom);
+  side = room < 8.56 * ppc + 16 ? 5.398 : 8.56;
+  $('fit-text').textContent = side === 8.56 ? '세운 카드의 위쪽 끝에 선을 맞추세요' : '눕힌 카드의 위쪽 끝에 선을 맞추세요';
+  drawFit();
 }
 $('fit-open').addEventListener('click', () => {
-  before = ppc;
-  side = $('room').clientHeight < 8.56 * ppc + 118 ? 5.398 : 8.56;
-  $('fit-text').textContent = side === 8.56
-    ? '신용카드를 세워 화면 왼쪽 아래 모서리에 대고, 위쪽 선을 카드 끝(85.6mm)에 맞추세요.'
-    : '화면이 작아 카드를 눕혀 재요. 왼쪽 아래에 대고, 위쪽 선을 카드의 짧은 변(54mm)에 맞추세요.';
-  $('fit').hidden = false; $('topper').inert = $('wall').inert = true; drawFit(); $('fit-save').focus({ preventScroll: true });
+  before = ppc; scrolled = scrollY;
+  document.body.classList.add('fitting');
+  Object.assign(document.body.style, { position: 'fixed', top: -scrolled + 'px', left: 0, right: 0, overflow: 'hidden' });
+  $('fit').hidden = false;
+  layFit(); $('fit-save').focus({ preventScroll: true });
 });
-const closeFit = () => { $('fit').hidden = true; $('topper').inert = $('wall').inert = false; draw(true); $('fit-open').focus({ preventScroll: true }); };
+const closeFit = () => {
+  $('fit').hidden = true;
+  document.body.classList.remove('fitting');
+  Object.assign(document.body.style, { position: '', top: '', left: '', right: '', overflow: '' });
+  scrollTo({ top: scrolled, behavior: 'instant' });
+  draw(true); $('fit-open').focus({ preventScroll: true });
+};
+const cancelFit = () => { ppc = before; closeFit(); };
 const setPpc = (v) => { ppc = Math.min(90, Math.max(25, v)); drawFit(); };
 drag($('card-edge'), (y0) => { const p0 = ppc; return (y) => setPpc(p0 + (y0 - y) / side); });
+$('fit-range').addEventListener('input', (e) => setPpc(Number(e.target.value)));
 $('fit-less').addEventListener('click', () => setPpc(ppc - 0.25));
 $('fit-more').addEventListener('click', () => setPpc(ppc + 0.25));
 $('fit-save').addEventListener('click', () => { fitted = ppc; store.set('ppc', ppc); closeFit(); });
-$('fit-cancel').addEventListener('click', () => { ppc = before; closeFit(); });
+$('fit-cancel').addEventListener('click', cancelFit);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('fit').hidden) cancelFit(); });
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cm]');
@@ -159,6 +177,6 @@ async function check() {
 $('retry').addEventListener('click', check);
 if (demo === 'empty') document.querySelectorAll('.rows').forEach((u) => { u.innerHTML = '<li style="display:block">보여 줄 답변이 없어요.</li>'; });
 if (['empty', 'slow', 'error'].includes(demo)) $('demo').hidden = false;
-addEventListener('resize', () => ($('fit').hidden ? draw(true) : drawFit()));
+addEventListener('resize', () => ($('fit').hidden ? draw(true) : layFit()));
 draw();
 check();
