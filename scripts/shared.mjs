@@ -2,11 +2,12 @@
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { figure, verdict } from './card.mjs';
+import { day, range } from '../src/receipt.js';
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const data = JSON.parse(await readFile(at('data/topper.json'), 'utf8'));
-const site = process.env.SITE_URL?.replace(/\/?$/, '/') ?? '';
+/* 배포 주소. 다른 곳에 올릴 때만 SITE_URL로 바꾼다 */
+const site = (process.env.SITE_URL || 'https://ejjm0727-beep.github.io/room-fit-check').replace(/\/?$/, '/');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const day = (w) => `${+w.slice(5, 7)}월 ${+w.slice(8)}일 주`;
 const { guides, products, latestWeek, firstWeek, totalAnswers, url } = data;
 const n = guides.length, met = (t) => guides.filter((g) => g.cm <= t).length;
 const answersUrl = `${url}#model-answers`;
@@ -16,7 +17,6 @@ const link = (w) => `<a href="${answersUrl}">${now(w) ? 'GenRank.com 원문' : '
 const entityUrl = (p) => (p.entity ? `https://www.genrank.com/ko-kr/e/${encodeURIComponent(p.entity)}` : url);
 const entityLink = (p) => `<a href="${entityUrl(p)}">GenRank.com 제품 페이지</a>`;
 const source = `출처: <a href="${url}">GenRank.com 질문</a> · <a href="${data.category.url}">${data.category.name} 카테고리</a>`;
-const range = (p) => (p.min === p.max ? `${p.min}` : `${p.min}~${p.max}`);
 const both = products.filter((p) => p.bedToo).length;
 const current = guides.filter((g) => now(g.week)), past = guides.filter((g) => !now(g.week));
 const lowest = (list) => (list.length ? Math.min(...list.map((g) => g.cm)) : null);
@@ -38,6 +38,13 @@ const often = ais.filter((a) => a.said.length >= 4), lowAi = often[0], highAi = 
 const gap = highAi && highAi.cm > lowAi.cm ? +(highAi.cm - lowAi.cm).toFixed(1) : 0;
 /* 더 두꺼워도 채우는 안내가 거의 늘지 않는 두께 */
 const enough = [...new Set(guides.map((g) => g.cm))].sort((a, b) => a - b).find((t) => met(t) >= n * 0.9);
+/* 영수증에 쓰는 값만 추린다 */
+const brief = (p) => { const s = p.seen[0], seen = new Set(p.seen.map((x) => x.week)); return { slug: p.slug, short: p.short, min: p.min, max: p.max, bedToo: p.bedToo, ai: AI[s.ai]?.[1] ?? s.ai, week: s.week, quote: s.quote, auto: !!s.auto, count: seen.size, now: seen.has(latestWeek) }; };
+/* 처음 보여 줄 토퍼: 이번 주에 추천된 것 가운데 가장 여러 주 나온 것 */
+const first = [...products].sort((a, b) => brief(b).now - brief(a).now || brief(b).count - brief(a).count || a.max - b.max)[0];
+const receiptData = (up) => ({ bar, cms: guides.map((g) => g.cm), latest: latestWeek, weeks: data.weeks.length, answersUrl, up });
+const json = (id, o) => `<script type="application/json" id="${id}">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+const fact = `${products.length}개 중 <b>${thin.length}개(${share}%)가 ${bar}cm 미달</b>`;
 const byThick = (a, b) => a.max - b.max || a.min - b.min;
 const pickButton = (p) => `<button type="button" class="pick" data-pick="${esc(p.slug)}" data-name="${esc(p.short)}" data-min="${p.min}" data-max="${p.max}" aria-pressed="false">비교함에 넣기</button>`;
 const productRow = (p, up = '') => {
@@ -110,4 +117,4 @@ const foot = `<a class="go" href="${answersUrl}">GenRank.com에서 AI 원본 답
 const crumb = '<nav class="crumb"><a href="../../">맨바닥에 깔아도 돼?</a></nav>';
 const list = (ps) => `<ul class="links">${[...ps].sort(byThick).map((p) => `<li><a href="../../products/${p.slug}/">${esc(p.short)}</a> <span>${range(p)}cm</span></li>`).join('')}</ul>`;
 
-export { AI, CMS, OG, ais, answersUrl, anyAuto, at, auto, bar, barName, both, crumb, current, data, day, enough, entityLink, entityUrl, esc, foot, gap, gone, guideRow, guides, came, half, head, highAi, latestWeek, firstWeek, link, list, lowAi, lowSay, met, mixed, n, names, nowList, pages, past, pickButton, prevList, prevWeek, products, quotes, range, rest, rows, share, shop, shops, shortWeek, site, source, stage, stay, thin, totalAnswers, url, weekly };
+export { brief, byThick, fact, first, json, receiptData, AI, CMS, OG, ais, answersUrl, anyAuto, at, auto, bar, barName, both, crumb, current, data, day, enough, entityLink, entityUrl, esc, foot, gap, gone, guideRow, guides, came, half, head, highAi, latestWeek, firstWeek, link, list, lowAi, lowSay, met, mixed, n, names, nowList, pages, past, pickButton, prevList, prevWeek, products, quotes, range, rest, rows, share, shop, shops, shortWeek, site, source, stage, stay, thin, totalAnswers, url, useWeek, weekly };

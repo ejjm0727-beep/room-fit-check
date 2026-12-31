@@ -1,5 +1,6 @@
 /* 제품·두께별 페이지: 단면을 이 기기의 실제 크기로 그리고, 비교함에 넣는다 */
 import { slab } from './slab.js';
+import { setupReceipt } from './receipt-ui.js';
 import { guess, onPick, paintPicks, saved } from './local.js';
 const host = document.getElementById('topper'), cm = Number(host.dataset.cm), foam = slab(host);
 const draw = () => {
@@ -14,3 +15,6 @@ host.addEventListener('pointermove', (e) => foam.move(spot(e)));
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => foam.free());
 addEventListener('resize', draw);
 draw(); paintPicks(); onPick(draw);
+const sheet = document.getElementById('receipt-data');
+if (sheet) { const { c, p } = JSON.parse(sheet.textContent); setupReceipt({ c, product: p }); }
+

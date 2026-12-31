@@ -7,6 +7,12 @@
   "name": "매트리스",
   "url": "https://www.genrank.com/ko-kr/c/products-home-mattresses"
  },
+ "data_source": {
+  "endpoint": "https://www.genrank.com/api/v2/questions/home-mattresses-best-topper/results?language=ko&week=2026-12-27",
+  "week": "2026-12-27",
+  "fetched_at": "2026-12-29T13:43:20+09:00",
+  "raw_cache_path": "data/cache/2026-12-27/questions/home-mattresses-best-topper.json"
+ },
  "latestWeek": "2026-12-27",
  "firstWeek": "2026-10-25",
  "weeks": [

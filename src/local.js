@@ -23,6 +23,11 @@ export const saved = () => { const v = Number(store.get('ppc')) || 0; return v >
 
 export const bed = { get: () => { const v = Number(store.get('bed')); return v >= 0.5 && v <= 30 ? v : 0; }, set: (v) => store.set('bed', v) };
 
+/* 최근 본 토퍼 */
+export const recent = () => { try { const v = JSON.parse(store.get('recent') || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 5) : []; } catch { return []; } };
+export const visit = (slug) => store.set('recent', JSON.stringify([slug, ...recent().filter((x) => x !== slug)].slice(0, 5)));
+
+export const MOST = 5, FULL = `비교함은 ${MOST}개까지예요. 하나를 빼고 넣어 주세요.`;
 let memory = null; // 저장이 막혀 있으면 이 화면에서만 기억한다
 export const picks = {
   all() {
@@ -34,7 +39,8 @@ export const picks = {
   },
   save(list) { memory = store.set('picks', JSON.stringify(list)) ? null : list; },
   has(id) { return this.all().some((p) => p.id === id); },
-  add(p) { if (!this.has(p.id)) this.save([...this.all(), { memo: '', ...p }]); },
+  /* 꽉 찼으면 넣지 않고 false */
+  add(p) { if (this.has(p.id)) return true; if (this.all().length >= MOST) return false; this.save([...this.all(), { memo: '', ...p }]); return true; },
   remove(id) { this.save(this.all().filter((p) => p.id !== id)); },
   memo(id, memo) { this.save(this.all().map((p) => (p.id === id ? { ...p, memo } : p))); },
 };
@@ -56,8 +62,9 @@ export function onPick(after) {
     const b = e.target.closest('[data-pick]');
     if (!b) return;
     const { pick: id, name, min, max } = b.dataset;
-    if (picks.has(id)) picks.remove(id); else picks.add({ id, name, min: +min, cm: +max });
+    const full = picks.has(id) ? picks.remove(id) : !picks.add({ id, name, min: +min, cm: +max });
     paintPicks(); after?.();
+    if (full) { b.textContent = `${MOST}개가 꽉 찼어요`; setTimeout(paintPicks, 2200); }
   });
   addEventListener('storage', () => { paintPicks(); after?.(); });
   addEventListener('pageshow', () => { paintPicks(); after?.(); });

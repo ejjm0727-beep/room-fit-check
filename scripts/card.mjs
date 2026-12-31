@@ -18,5 +18,5 @@ export function verdict(p, bar) {
 }
 export function figure(p, bar, label) {
   const low = p.max < bar;
-  return `<button type="button" class="fig${low ? ' low' : ''}" data-cm="${p.max}" style="--t:${p.max};--bar:${bar}" aria-label="${label}">${slice(p)}${low ? '<i class="lack"></i>' : ''}<i class="line"><em>${bar}cm 기준선</em></i><i class="mine"><em></em></i></button>`;
+  return `<button type="button" class="fig${low ? ' low' : ''}" data-cm="${p.max}" data-slug="${p.slug}" style="--t:${p.max};--bar:${bar}" aria-label="${label}">${slice(p)}${low ? '<i class="lack"></i>' : ''}<i class="line"><em>${bar}cm 기준선</em></i><i class="mine"><em></em></i></button>`;
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { bodyHTML, leftOf } from '../src/receipt.js';
 import { addWeek } from '../scripts/auto.mjs';
 import { thickness, products, floorGuides } from '../scripts/topper.mjs';
 const data = JSON.parse(readFileSync(new URL('../data/topper.json', import.meta.url)));
@@ -64,4 +65,28 @@ test('새 주를 더하면 자동 분류 표시가 붙고, 범위를 벗어난 �
 test('주간 갱신은 원본과 키를 저장소에 올리지 않는다', () => {
   const y = readFileSync(new URL('../.github/workflows/weekly.yml', import.meta.url), 'utf8'), ignore = readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
   assert.match(y, /cron: '17 1 \* \* 1'/); assert.match(y, /secrets\.GENRANK_API_KEY/); assert.match(ignore, /^data\/cache\/$/m); assert.doesNotMatch(y, /git add (-A|\.|data\/?\s)/);
+});
+
+test('첫 화면·제품·두께·AI 페이지는 모두 제목·설명·공유 그림·대표 주소가 서로 다르다', () => {
+  const map = page('sitemap.xml'), paths = [...map.matchAll(/<loc>(https:\/\/[^<]+)<\/loc>/g)].map((m) => m[1]), root = paths[0], seen = {};
+  assert.equal(paths.length, new Set(paths).size); assert.ok(paths.length >= 1 + data.products.length + 9);
+  for (const url of paths) {
+    const h = page(url.slice(root.length) + 'index.html'), pick = (re) => h.match(re)?.[1];
+    const m = { title: pick(/<title>(.+?)<\/title>/), desc: pick(/<meta name="description" content="(.+?)">/), ogTitle: pick(/property="og:title" content="(.+?)"/), ogDesc: pick(/property="og:description" content="(.+?)"/), image: pick(/property="og:image" content="(https:.+?)"/), canonical: pick(/rel="canonical" href="(.+?)"/) };
+    assert.equal(m.canonical, url); assert.ok(existsSync(new URL(`../dist/${m.image.slice(root.length)}`, import.meta.url)), m.image);
+    for (const [k, v] of Object.entries(m)) { assert.ok(v, `${url} ${k}`); (seen[k] ??= new Set()).add(v); }
+  }
+  for (const [k, s] of Object.entries(seen)) assert.equal(s.size, paths.length, k);
+});
+test('자료 출처 기록은 최신 주의 API 응답을 가리키고 화면에도 나온다', () => {
+  const s = data.data_source, h = page('index.html').replaceAll('&amp;', '&');
+  assert.equal(s.week, data.latestWeek); assert.ok(s.endpoint.startsWith('https://www.genrank.com/api/v2/questions/' + data.slug) && s.endpoint.endsWith('week=' + s.week)); assert.ok(!Number.isNaN(Date.parse(s.fetched_at))); assert.equal(s.raw_cache_path, `data/cache/${s.week}/questions/${data.slug}.json`);
+  for (const v of [s.endpoint, s.week, s.fetched_at, s.raw_cache_path]) assert.ok(h.includes(v), v);
+});
+test('첫 화면의 한 줄은 자료에서 센 값이고, 판정은 눌림 가정과 무관하다', () => {
+  const h = page('index.html'), [, all, low, share, bar] = h.replace(/<[^>]+>/g, '').match(/토퍼 (\d+)개 중 (\d+)개\((\d+)%\)가 ([\d.]+)cm 미달/).map(Number), thin = data.products.filter((p) => p.max < bar).length;
+  assert.deepEqual([all, low, share], [data.products.length, thin, Math.round(thin / data.products.length * 100)]);
+  const c = { bar, cms: data.guides.map((g) => g.cm), latest: data.latestWeek, weeks: data.weeks.length, answersUrl: data.url, up: '' }, p = { short: 'x', min: 7, max: 7, ai: 'a', week: data.latestWeek, quote: 'q', count: 1 };
+  const pass = (w, pose) => bodyHTML(p, c, w, pose).match(/\d+개 중 \d+개 통과/)[0]; assert.equal(pass('light', 'back'), pass('heavy', 'side'));
+  assert.ok(leftOf(7, 'light', 'back') > leftOf(7, 'heavy', 'side')); for (const cm of [5, 8, 13]) assert.ok(leftOf(cm, 'heavy', 'side') > 0);
 });

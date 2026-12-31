@@ -1,5 +1,6 @@
 // 캐시된 토퍼 답변 10주치를 읽고 손으로 가려낸 표를 원문과 대조해 data/topper.json을 만든다.
 // 인용문이 원문에 글자 그대로 없으면 멈춘다. API는 부르지 않는다.
+import { cachePath, dataSource } from './source.mjs';
 import fs from 'node:fs';
 import { MODEL as AI, norm } from './auto.mjs';
 export const SLUG = 'home-mattresses-best-topper';
@@ -123,6 +124,7 @@ const answers = WEEKS.map((w) => ({ week: w, answers: load(w.slice(5)).responses
 const data = {
   source: 'GenRank.com', question: load('12-27').question.text, slug: SLUG, url: `https://www.genrank.com/ko-kr/q/${SLUG}`,
   category: { name: '매트리스', url: `https://www.genrank.com/ko-kr/c/${load('12-27').question.categories[0]}` },
+  data_source: dataSource(SLUG, WEEKS[0], fs.statSync(new URL(`../${cachePath(SLUG, WEEKS[0])}`, import.meta.url)).mtime.toISOString()),
   latestWeek: WEEKS[0], firstWeek: WEEKS.at(-1), weeks: answers, totalAnswers: answers.reduce((a, b) => a + b.answers, 0), guides, products,
 };
 const out = new URL('../data/topper.json', import.meta.url);

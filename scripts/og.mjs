@@ -2,14 +2,13 @@
 import { mkdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
-import { ais, highAi, lowAi, gap } from './shared.mjs';
+import { ais, bar, products, share, thin } from './shared.mjs';
 import { serve } from './serve.mjs';
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const data = JSON.parse(await readFile(at('data/topper.json'))), all = process.argv.includes('--all');
-const n = data.guides.length, met = data.guides.filter((g) => g.cm <= 8).length;
 const range = (p) => (p.min === p.max ? `${p.min}` : `${p.min}~${p.max}`);
 const jobs = [
-  { file: 'src/og.png', cm: 8, big: '맨바닥에 깔아도 돼?', small: gap ? `AI마다 말이 달라요 · ${lowAi.name} ${lowAi.cm}cm vs ${highAi.name} ${highAi.cm}cm` : `8cm 토퍼, AI 바닥 기준 ${n}개 중 ${met}개 통과`, tag: '8cm', always: true },
+  { file: 'src/og.png', cm: bar, big: '맨바닥에 깔아도 돼?', small: `AI가 추천한 ‘바닥’ 토퍼 ${products.length}개 중 ${thin.length}개(${share}%)가 ${bar}cm 미달`, tag: `${bar}cm`, always: true },
   ...data.products.map((p) => ({ file: `src/og/${p.slug}.png`, cm: p.max, big: p.short, small: '맨바닥에 깔아도 돼?', tag: `${range(p)}cm` })),
   // 두께·제품 그림에는 주마다 바뀌는 숫자를 넣지 않는다
   ...Array.from({ length: 9 }, (_, i) => i + 5).map((c) => ({ file: `src/og/${c}cm.png`, cm: c, big: `${c}cm 토퍼`, small: '맨바닥에 깔아도 돼?', tag: `${c}cm` })),

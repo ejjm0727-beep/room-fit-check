@@ -1,9 +1,10 @@
 import { slab } from './slab.js';
 import { mood, setupBear } from './bear.js';
 import { grip, ruler } from './ruler.js';
+import { setupReceipt } from './receipt-ui.js';
 import { watchData } from './status.js';
 import { makeCard, setupGauge, shareCard } from './gauge.js';
-import { LOW, HIGH, bed, guess, iphone, onPick, paintPicks, picks, saved, shop, store, toFind } from './local.js';
+import { LOW, HIGH, bed, guess, iphone, FULL, MOST, onPick, paintPicks, picks, recent, saved, shop, store, toFind } from './local.js';
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const demo = new URLSearchParams(location.search).get('demo');
@@ -14,8 +15,14 @@ let fitted = saved(), ppc = fitted || guess();
 
 const MIN = 5, MAX = 13;
 const fromUrl = Number(new URLSearchParams(location.search).get('cm'));
-let cm = fromUrl || Number(store.get('cm')) || 8;
-cm = Math.min(MAX, Math.max(MIN, Math.round(cm * 2) / 2));
+const clamp = (v) => Math.min(MAX, Math.max(MIN, Math.round(v * 2) / 2));
+/* 첫 화면은 토퍼를 골라 판정을 받는 화면. ‘실물 줄자’를 누르면 두께를 직접 바꾸는 화면이 된다 */
+const session = { get() { try { return sessionStorage.getItem('mode'); } catch { return null; } }, set(v) { try { sessionStorage.setItem('mode', v); } catch { /* 저장이 막힌 브라우저 */ } } };
+const find = (slug) => data.products.find((p) => p.slug === slug);
+let mode = fromUrl || session.get() === 'ruler' ? 'ruler' : 'receipt';
+let product = find(new URLSearchParams(location.search).get('t')) ?? find(store.get('last')) ?? find(data.first);
+const byHand = () => clamp(fromUrl || Number(store.get('cm')) || 8);
+let cm = mode === 'ruler' || !product ? byHand() : clamp(product.max);
 
 /* 소리와 진동: 손으로 두께를 바꿀 때만 */
 let audio, muted = store.get('muted') === '1';
@@ -78,7 +85,26 @@ function draw(quick) {
   $('mute').setAttribute('aria-pressed', String(!muted));
   document.querySelectorAll('[data-cm]').forEach((b) => b.classList.toggle('on', Number(b.dataset.cm) === cm));
 }
+function setMode(next) {
+  if (next === mode) return;
+  mode = next; session.set(mode); cm = mode === 'ruler' ? clamp(Number(store.get('cm')) || 8) : clamp(product.max);
+  paintMode(); draw();
+}
+function paintMode() {
+  const tools = mode === 'ruler';
+  $('room').classList.toggle('tools', tools);
+  $('mode').setAttribute('aria-pressed', String(tools)); $('mode').textContent = tools ? '판정으로' : '실물 줄자';
+  $('press').textContent = tools ? '꾹 눌러 보기' : '눌러서 판정 받기';
+}
+let sheet;
+function choose(slug) {
+  const p = find(slug); if (!p) return;
+  product = p; store.set('last', slug); $('choose').value = slug; sheet?.show(p); drawRecent();
+  if (mode === 'receipt') { cm = clamp(p.max); tick(); draw(); }
+}
+const toReceipt = () => { $('receipt').scrollIntoView({ behavior: smooth() }); $('receipt-title').focus({ preventScroll: true }); };
 function setCm(v, quiet) {
+  if (mode === 'receipt') setMode('ruler'); // 두께를 직접 바꾸면 줄자 화면이다
   v = Math.min(MAX, Math.max(MIN, Math.round(v * 2) / 2));
   if (v === cm) return;
   cm = v; store.set('cm', cm);
@@ -102,19 +128,20 @@ drag($('edge'), pull);
 drag($('topper'), pull, (e) => e.pointerType === 'mouse' && e.target !== $('edge'));
 const spot = (e) => e.clientX - $('topper').getBoundingClientRect().left;
 
-/* 꾹 눌러 보기. 어느 두께든 똑같이 4.4cm 꺼진다고 가정한 참고용 그림이며, 압축률 실측값이 아니다. */
-const DEEP = 4.4;
+/* 꾹 눌러 보기. 고른 체중과 자세로 정한 만큼 꺼진다고 가정한 참고용 그림이며, 압축률 실측값이 아니다. */
+const deep = () => sheet?.sink(cm) ?? 4.4;
 const FEEL = [[5.5, '맨바닥이 바로 느껴져요'], [7.5, '꾹 누르면 바닥이 가까워요'], [9.5, '바닥까지 여유가 있어요'], [11.5, '바닥이 멀게 느껴져요'], [99, '바닥이 아주 멀어요']];
 let hold = 0, hide = 0, since = 0, y0 = 0;
 function feelText() {
   const n = data.guides.length;
   $('feel-say').textContent = `${cm}cm면 ${FEEL.find(([t]) => cm <= t)[1]}`;
+  $('feel-deep').textContent = deep();
   $('feel-ai').textContent = n ? `AI 바닥 기준 ${n}개 중 ${met(cm)}개 통과` : '';
 }
 function sink(x) {
   hold = 0; since = Date.now(); clearTimeout(hide);
-  foam.push(x, Math.min(DEEP * ppc, cm * ppc * 0.9));
-  $('room').classList.add('pressed'); $('feel').hidden = false; bear.pose(mood(cm, Math.max(cm - DEEP, cm * 0.1))); feelText(); tick(true);
+  foam.push(x, deep() * ppc);
+  $('room').classList.add('pressed'); $('feel').hidden = false; bear.pose(mood(cm, cm - deep())); feelText(); tick(true);
 }
 function rise() {
   clearTimeout(hold); hold = 0; foam.free();
@@ -130,7 +157,7 @@ $('topper').addEventListener('pointermove', (e) => {
 /* 버튼은 가운데를 눌러 준다. 짧게 눌러도 1.4초는 보여 준다 */
 let byButton = false, later = 0;
 const pressMiddle = () => { clearTimeout(later); later = 0; byButton = true; sink($('topper').clientWidth * 0.5); };
-const letGo = () => { byButton = false; later = setTimeout(() => { later = 0; rise(); }, Math.max(0, 1400 - (Date.now() - since))); };
+const letGo = () => { byButton = false; later = setTimeout(() => { later = 0; rise(); if (mode === 'receipt') { stopFeel(); toReceipt(); } }, Math.max(0, 1400 - (Date.now() - since))); };
 $('press').addEventListener('pointerdown', pressMiddle);
 $('press').addEventListener('contextmenu', (e) => e.preventDefault());
 $('press').addEventListener('click', (e) => { if (e.detail === 0) { pressMiddle(); letGo(); } });
@@ -219,7 +246,7 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('fit
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cm]');
   if (!b) return;
-  setCm(Number(b.dataset.cm));
+  if (b.dataset.slug && mode === 'receipt') choose(b.dataset.slug); else setCm(Number(b.dataset.cm));
   $('room').scrollIntoView({ behavior: smooth() });
 });
 
@@ -227,9 +254,40 @@ const smooth = () => (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'a
 $('find').addEventListener('click', (e) => {
   e.preventDefault();
   $('thin').open = true;
-  $('ai-title').scrollIntoView({ behavior: smooth() });
-  $('ais').firstElementChild.focus({ preventScroll: true });
+  $('thin-title').scrollIntoView({ behavior: smooth() });
+  $('thin').querySelector('button')?.focus({ preventScroll: true });
 });
+
+$('mode').addEventListener('click', () => setMode(mode === 'ruler' ? 'receipt' : 'ruler'));
+$('choose').addEventListener('change', (e) => choose(e.target.value));
+
+/* 목록 거르기: 이름과 두께. 하나도 없으면 빈 결과 안내와 초기화 버튼을 보여 준다 */
+const plain = (s) => s.toLowerCase().replace(/\s+/g, '');
+function filter() {
+  const q = plain($('filter-q').value), t = $('filter-t').value, fits = { low: (p) => p.max < data.bar, ok: (p) => p.max >= data.bar, 10: (p) => p.max >= 10 }[t] ?? (() => true);
+  let left = 0;
+  document.querySelectorAll('#list .tops').forEach((ul) => {
+    let here = 0;
+    for (const li of ul.children) {
+      const d = li.querySelector('.pick')?.dataset; if (!d) continue;
+      const on = plain(d.name).includes(q) && fits({ max: Number(d.max) }); li.hidden = !on; here += on;
+    }
+    (ul.closest('details') ?? $('rest-title')).hidden = !here; left += here;
+  });
+  const none = !left; $('list').dataset.state = none ? 'empty' : 'ok'; $('filter-empty').hidden = !none;
+  if (q || t) $('thin').open = true;
+}
+const clearFilter = () => { $('filter').reset(); filter(); };
+$('filter').addEventListener('submit', (e) => e.preventDefault());
+$('filter').addEventListener('input', filter);
+$('filter-reset').addEventListener('click', () => { clearFilter(); $('filter-q').focus({ preventScroll: true }); });
+
+/* 최근 본 토퍼: 누르면 그 영수증을 다시 연다 */
+function drawRecent() {
+  const list = recent().map(find).filter((p) => p && p !== product);
+  $('recent-box').hidden = !list.length;
+  $('recent').replaceChildren(...list.map((p) => { const b = make('button', { type: 'button', textContent: p.short }); b.addEventListener('click', () => { choose(p.slug); toReceipt(); }); return b; }));
+}
 
 /* 내 비교함: 이 브라우저에만 저장한다 */
 const span = (p) => (p.min && p.min !== p.cm ? `${p.min}~${p.cm}cm` : `${p.cm}cm`);
@@ -244,21 +302,28 @@ function drawPicks() {
     if (p.cm >= MIN && p.cm <= MAX) { see.dataset.cm = p.cm; see.setAttribute('aria-label', `${span(p)} 실물로 보기`); } else see.disabled = true;
     const drop = make('button', { type: 'button', textContent: '빼기' });
     drop.setAttribute('aria-label', `${p.name} 비교함에서 빼기`);
-    drop.addEventListener('click', () => { picks.remove(p.id); paintPicks(); drawPicks(); $('own-name').focus({ preventScroll: true }); });
+    drop.addEventListener('click', () => { picks.remove(p.id); paintPicks(); sheet?.paint(); drawPicks(); $('mine').querySelector('h2').focus({ preventScroll: true }); });
     const go = (href, text) => make('a', { href, textContent: text, target: '_blank', rel: 'noopener' });
-    return make('li', {}, see, make('div', {}, make('strong', { textContent: p.name }), memo,
-      make('p', { className: 'acts' }, go(shop.naver(toFind(p.name)), '네이버쇼핑'), go(shop.coupang(toFind(p.name)), '쿠팡'), drop)));
+    const known = find(p.id), n = data.guides.length;
+    const news = make('p', { className: 'news', textContent: [n && `AI 바닥 기준 ${n}개 중 ${met(p.cm)}개 통과`, known && (known.now ? '이번 주에도 추천됨' : `이번 주엔 빠짐(마지막 ${known.week})`)].filter(Boolean).join(' · ') });
+    const open = known ? [make('button', { type: 'button', className: 'see', textContent: '영수증' })] : [];
+    open[0]?.addEventListener('click', () => { choose(p.id); toReceipt(); });
+    return make('li', {}, see, make('div', {}, make('strong', { textContent: p.name }), news, memo,
+      make('p', { className: 'acts' }, ...open, go(shop.naver(toFind(p.name)), '네이버쇼핑'), go(shop.coupang(toFind(p.name)), '쿠팡'), drop)));
   }));
-  $('picks-none').hidden = list.length > 0;
+  $('picks-none').hidden = list.length > 0; $('picks-count').textContent = `${list.length}/${MOST}`;
   const total = compared().length;
   $('compare-open').disabled = total < 2;
   $('compare-open').textContent = total < 2 ? '2개 이상 넣으면 겹쳐 볼 수 있어요' : `${total}개 실물 두께 겹쳐 비교`;
   $('fit-saved').textContent = fitted ? '카드로 맞춘 실물 크기가 이 브라우저에 저장돼 있어요.' : '아직 어림 크기예요. 첫 화면에서 카드로 맞추면 그 값도 저장돼요.';
 }
+const list5 = () => picks.all().length >= MOST;
 $('own').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('own-name').value.trim();
   if (!name) return $('own-name').focus();
+  if (list5()) { $('own-say').textContent = FULL; return; }
+  $('own-say').textContent = '';
   picks.add({ id: 'my-' + Date.now(), name: name.slice(0, 40), cm: Number($('own-cm').value) });
   $('own-name').value = ''; drawPicks();
 });
@@ -277,7 +342,7 @@ function drawBed() {
   $('bed-share').hidden = !v; $('gauge-again').textContent = v ? '다시 재기' : '내 이불 두께 재기';
   if (v) $('bed-say').textContent = `지금 ${v}cm예요. ${n ? `AI 바닥 기준 ${n}개 중 ${met(v)}개 통과. ` : ''}` + data.ais.filter((a) => data.pair.includes(a.name)).map((a) => (a.cm > v ? `${a.name} 기준 ${a.cm}cm까지 ${+(a.cm - v).toFixed(1)}cm 모자라요.` : `${a.name} 기준 ${a.cm}cm는 넘었어요.`)).join(' ');
   showCard();
-  if (v || had) $('intro').textContent = [v && `지금 ${v}cm`, had && `비교함 ${had}개`].filter(Boolean).join(', ') + '가 저장돼 있어요. 폰을 세워 견줘 보세요.';
+  if (v || had) $('intro').textContent = [v && `지금 ${v}cm`, had && `비교함 ${had}개`].filter(Boolean).join(', ') + '가 저장돼 있어요. 다시 견줘 보세요.';
 }
 const cardFor = () => ({ mine: bed.get(), bar: data.bar, met, count: data.guides.length, ais: data.ais, week: data.latestWeek, site: (document.querySelector('link[rel=canonical]')?.href || location.host + location.pathname).replace(/^https?:\/\//, ''), pose: mood(bed.get()) });
 /* 잰 뒤에는 결과 카드를 바로 보여 준다 */
@@ -332,7 +397,8 @@ $('copy').addEventListener('click', async () => {
   catch { $('copied').textContent = '복사가 막혀 있어요. 위 문장을 길게 눌러 복사해 주세요.'; }
 });
 
-watchData(data.latestWeek, demo);
+watchData(data.latestWeek, demo, clearFilter);
+if (demo === 'empty') { $('list').dataset.state = 'empty'; }
 if (demo === 'empty') document.querySelectorAll('.rows').forEach((u) => { if (u.id !== 'picks') u.innerHTML = '<li style="display:block">보여 줄 답변이 없어요.</li>'; });
 if (['empty', 'slow', 'error'].includes(demo)) $('demo').hidden = false;
 
@@ -342,7 +408,8 @@ if (last && last < data.latestWeek) { $('since').hidden = false; $('since').text
 store.set('week', data.latestWeek);
 
 addEventListener('resize', () => { if (!$('fit').hidden) return layFit(); draw(true); if (!$('compare').hidden) drawCompare(); });
-setupGauge({ ppc: () => ppc, bar: data.bar, met, count: () => data.guides.length, open: cover, close: uncover, drag, done: () => { draw(true); drawPicks(); drawBed(); } });
-onPick(() => { drawPicks(); drawBed(); });
-draw(); paintPicks(); drawPicks(); drawBed();
+setupGauge({ ppc: () => ppc, bar: data.bar, met, count: () => data.guides.length, open: cover, close: uncover, drag, done: () => { $('bed').querySelector('details').open = true; draw(true); drawPicks(); drawBed(); } });
+if (product) { sheet = setupReceipt({ c: data.receipt, product, moreHref: (p, w, pose) => `products/${p.slug}/?w=${w}&p=${pose}`, onChange: () => { paintPicks(); drawPicks(); drawBed(); } }); $('choose').value = product.slug; }
+onPick(() => { sheet?.paint(); drawPicks(); drawBed(); });
+paintMode(); draw(); paintPicks(); drawPicks(); drawBed(); drawRecent(); filter();
 document.fonts?.ready.then(() => draw(true));
