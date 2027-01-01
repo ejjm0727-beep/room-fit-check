@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { figure, verdict } from './card.mjs';
 import { day, range } from '../src/receipt.js';
+import { passLine, score, tally } from '../src/votes.js';
 const at = (p) => new URL(`../${p}`, import.meta.url);
 const data = JSON.parse(await readFile(at('data/topper.json'), 'utf8'));
 /* 배포 주소. 다른 곳에 올릴 때만 SITE_URL로 바꾼다 */
@@ -20,20 +21,21 @@ const source = `출처: <a href="${url}">GenRank.com 질문</a> · <a href="${da
 const both = products.filter((p) => p.bedToo).length;
 const current = guides.filter((g) => now(g.week)), past = guides.filter((g) => !now(g.week));
 const lowest = (list) => (list.length ? Math.min(...list.map((g) => g.cm)) : null);
-/* 첫 화면의 기준: 이번 주 AI가 말한 가장 낮은 값. 그보다 얇은 제품이 없으면 안내 절반을 넘기는 값을 쓴다 */
-const half = [...new Set(guides.map((g) => g.cm))].sort((a, b) => a - b).find((t) => met(t) > n / 2);
-const weekly = lowest(current), useWeek = weekly !== null && products.some((p) => p.max < weekly);
-const bar = useWeek ? weekly : half, barName = useWeek ? '이번 주 AI 최소 기준' : 'AI 안내 절반을 넘기는 기준';
-const thin = products.filter((p) => p.max < bar), rest = products.filter((p) => p.max >= bar), mixed = rest.filter((p) => p.min < bar);
-const share = Math.round((thin.length / products.length) * 100);
-const anyAuto = guides.some((g) => g.auto) || products.some((p) => p.seen.some((s) => s.auto));
-const auto = (x) => (x.auto ? ' · 자동 분류' : '');
 /* AI마다 말한 바닥용 최소 두께. 답이 3편 이상인 AI만, 가운데값(짝수면 낮은 쪽)으로 견준다 */
 const AI = { Gemini: ['gemini', 'Gemini'], GPT: ['chatgpt', 'ChatGPT'], 'Google AI Overviews': ['google-ai-overview', '구글 AI 개요'], 'Google AI Mode': ['google-ai-mode', '구글 AI 모드'], 'Bing Copilot': ['copilot', 'Copilot'], Claude: ['claude', 'Claude'], 'Naver AI Tab': ['naver-ai-tab', '네이버 AI탭'], 'Naver AI Briefing': ['naver-ai-briefing', '네이버 AI 브리핑'] };
 const ais = Object.entries(AI).map(([ai, [slug, name]]) => {
   const said = guides.filter((g) => g.ai === ai), cms = said.map((g) => g.cm).sort((a, b) => a - b);
   return { slug, name, said, cms, cm: cms[(cms.length - 1) >> 1] };
 }).filter((a) => a.said.length >= 3).sort((a, b) => a.cm - b.cm || b.said.length - a.said.length);
+/* 투표하는 AI. 근거 문장은 가운데값과 같은 두께를 말한 가장 최근 답변에서 가져온다 */
+const judges = ais.map((a) => { const g = a.said.filter((x) => x.cm === a.cm).sort((x, y) => (x.week < y.week ? 1 : -1))[0]; return { slug: a.slug, name: a.name, cm: a.cm, n: a.said.length, quote: g.quote, week: g.week }; });
+/* 사이트 전체의 기준선: AI 과반이 ‘돼’라고 하는 두께. 투표할 AI가 없으면 안내 절반을 넘기는 값 */
+const half = [...new Set(guides.map((g) => g.cm))].sort((a, b) => a - b).find((t) => met(t) > n / 2);
+const weekly = lowest(current), bar = passLine(judges) ?? half;
+const thin = products.filter((p) => p.max < bar), rest = products.filter((p) => p.max >= bar), mixed = rest.filter((p) => p.min < bar);
+const share = Math.round((thin.length / products.length) * 100);
+const anyAuto = guides.some((g) => g.auto) || products.some((p) => p.seen.some((s) => s.auto));
+const auto = (x) => (x.auto ? ' · 자동 분류' : '');
 const often = ais.filter((a) => a.said.length >= 4), lowAi = often[0], highAi = [...often].reverse().find((a) => a.cm === often.at(-1)?.cm);
 const gap = highAi && highAi.cm > lowAi.cm ? +(highAi.cm - lowAi.cm).toFixed(1) : 0;
 /* 더 두꺼워도 채우는 안내가 거의 늘지 않는 두께 */
@@ -42,15 +44,16 @@ const enough = [...new Set(guides.map((g) => g.cm))].sort((a, b) => a - b).find(
 const brief = (p) => { const s = p.seen[0], seen = new Set(p.seen.map((x) => x.week)); return { slug: p.slug, short: p.short, min: p.min, max: p.max, bedToo: p.bedToo, ai: AI[s.ai]?.[1] ?? s.ai, week: s.week, quote: s.quote, auto: !!s.auto, count: seen.size, now: seen.has(latestWeek) }; };
 /* 처음 보여 줄 토퍼: 이번 주에 추천된 것 가운데 가장 여러 주 나온 것 */
 const first = [...products].sort((a, b) => brief(b).now - brief(a).now || brief(b).count - brief(a).count || a.max - b.max)[0];
-const receiptData = (up) => ({ bar, cms: guides.map((g) => g.cm), latest: latestWeek, weeks: data.weeks.length, answersUrl, up });
+const receiptData = (up) => ({ bar, cms: guides.map((g) => g.cm), latest: latestWeek, weeks: data.weeks.length, answersUrl, up, judges, passes: rest.length });
 const json = (id, o) => `<script type="application/json" id="${id}">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-const fact = `${products.length}개 중 <b>${thin.length}개(${share}%)가 ${bar}cm 미달</b>`;
 const byThick = (a, b) => a.max - b.max || a.min - b.min;
+/* AI마다: 알려 준 ‘바닥’ 토퍼 수와 바닥 두께를 숫자로 말한 답변 수 */
+const anyAi = Object.entries(AI).map(([ai, [slug, name]]) => ({ slug, name, gave: products.filter((p) => p.seen.some((x) => x.ai === ai)).length, said: guides.filter((g) => g.ai === ai).length })).filter((a) => a.gave || a.said).sort((a, b) => b.gave - a.gave || b.said - a.said);
 const pickButton = (p) => `<button type="button" class="pick" data-pick="${esc(p.slug)}" data-name="${esc(p.short)}" data-min="${p.min}" data-max="${p.max}" aria-pressed="false">비교함에 넣기</button>`;
 const productRow = (p, up = '') => {
   const s = p.seen[0];
   return `<li><button${figure(p, bar, `${esc(p.short)} ${range(p)}cm, 실물로 보기`).slice(7)}<div><a class="name" href="${up}products/${p.slug}/">${esc(p.short)}</a>
-<p class="size"><b>${range(p)}cm</b> ${verdict(p, bar)}</p>
+<p class="size"><b>${range(p)}cm</b> ${verdict(p, bar)}<br>${p.min < p.max ? `${p.max}cm면 ` : ''}AI 투표 ${score(p.max, judges)}</p>
 <p class="plus" data-min="${p.min}" data-max="${p.max}" hidden></p>
 ${pickButton(p)}</div>
 <p class="meta">${p.bedToo ? '이름에 ‘침대’도 있음 · ' : ''}${esc(AI[s.ai]?.[1] ?? s.ai)}, ${day(s.week)}${auto(s)}<span class="to">${link(s.week)} · <a href="${entityUrl(p)}" aria-label="GenRank.com 제품 페이지, ${esc(p.short)}">제품 페이지</a></span></p></li>`;
@@ -77,7 +80,7 @@ const OG = (name) => (existsSync(at(`src/og/${name}.png`)) ? `og/${name}.png` : 
 /* 모든 페이지가 같이 쓰는 머리. path는 사이트 안 주소 */
 const head = ({ path, title, desc, og = 'og.png' }) => {
   const up = '../'.repeat(path.split('/').length - 1);
-  pages.push(path);
+  pages.push({ path, title, desc, og });
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -117,4 +120,4 @@ const foot = `<a class="go" href="${answersUrl}">GenRank.com에서 AI 원본 답
 const crumb = '<nav class="crumb"><a href="../../">맨바닥에 깔아도 돼?</a></nav>';
 const list = (ps) => `<ul class="links">${[...ps].sort(byThick).map((p) => `<li><a href="../../products/${p.slug}/">${esc(p.short)}</a> <span>${range(p)}cm</span></li>`).join('')}</ul>`;
 
-export { brief, byThick, fact, first, json, receiptData, AI, CMS, OG, ais, answersUrl, anyAuto, at, auto, bar, barName, both, crumb, current, data, day, enough, entityLink, entityUrl, esc, foot, gap, gone, guideRow, guides, came, half, head, highAi, latestWeek, firstWeek, link, list, lowAi, lowSay, met, mixed, n, names, nowList, pages, past, pickButton, prevList, prevWeek, products, quotes, range, rest, rows, share, shop, shops, shortWeek, site, source, stage, stay, thin, totalAnswers, url, useWeek, weekly };
+export { brief, byThick, first, judges, score, tally, anyAi, json, receiptData, AI, CMS, OG, ais, answersUrl, anyAuto, at, auto, bar, both, crumb, current, data, day, enough, entityLink, entityUrl, esc, foot, gap, gone, guideRow, guides, came, half, head, highAi, latestWeek, firstWeek, link, list, lowAi, lowSay, met, mixed, n, names, nowList, pages, past, pickButton, prevList, prevWeek, products, quotes, range, rest, rows, share, shop, shops, shortWeek, site, source, stage, stay, thin, totalAnswers, url, weekly };

@@ -8,16 +8,19 @@ const { base, close } = await serve();
 const data = JSON.parse(await readFile(new URL('../data/topper.json', import.meta.url)));
 const N = data.guides.length, met = (t) => data.guides.filter((g) => g.cm <= t).length;
 const said = (t) => new RegExp(`${N}개 중 ${met(t)}개`);
+// 원자료에서 직접 센 투표: 3편 이상 말한 AI의 가운데값
+const mids = Object.values(Object.groupBy(data.guides, (g) => g.ai)).filter((l) => l.length >= 3).map((l) => l.map((g) => g.cm).sort((a, b) => a - b)).map((c) => c[(c.length - 1) >> 1]).sort((a, b) => a - b);
+const yes = (t) => mids.filter((c) => c <= t).length, vote = (t) => `${yes(t)} 대 ${mids.length - yes(t)}`, passes = (t) => yes(t) * 2 > mids.length;
 const browser = await chromium.launch();
 const phone = (w, h, extra = {}) => ({ viewport: { width: w, height: h }, screen: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 1000, deviceScaleFactor: 2, ...extra });
 let ok = 0;
 const pass = (t) => { ok++; console.log('통과', t); };
-// 화면을 한꺼번에 너무 많이 열면 느려져 엉뚱한 시간 초과가 난다. 7개까지만 같이 연다
-let free = 7; const queue = [];
+// 화면을 한꺼번에 너무 많이 열면 느려져 엉뚱한 시간 초과가 난다. 5개까지만 같이 연다
+let free = 5; const queue = [];
 /* tool: 줄자 화면으로 시작하고 접힌 칸을 편다(두께·카드·이불 검사용). 처음 온 사람의 화면은 open(…, '', false)로 본다 */
 const open = async (opt, path = '', tool = true) => {
   if (free) free--; else await new Promise((r) => queue.push(r));
-  const ctx = await browser.newContext(opt); ctx.setDefaultTimeout(8000); ctx.on('close', () => { const next = queue.shift(); if (next) next(); else free++; }); if (tool) await ctx.addInitScript(() => { try { sessionStorage.setItem('mode', 'ruler'); } catch { /* */ } addEventListener('DOMContentLoaded', () => document.querySelectorAll('details').forEach((d) => { d.open = true; })); }); const page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext(opt); ctx.setDefaultTimeout(8000); ctx.setDefaultNavigationTimeout(20000); ctx.on('close', () => { const next = queue.shift(); if (next) next(); else free++; }); if (tool) await ctx.addInitScript(() => { try { sessionStorage.setItem('mode', 'ruler'); } catch { /* */ } addEventListener('DOMContentLoaded', () => document.querySelectorAll('details').forEach((d) => { d.open = true; })); }); const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(base + path); await page.evaluate(() => document.fonts.ready);
   return { ctx, page, errors };
@@ -189,14 +192,12 @@ try {
     })(),
     (async () => {
       const { ctx, page, errors } = await open(phone(390, 844)); const $ = (q) => page.locator(q);
-      const line = await $('#find').innerText(), nums = line.match(/(\d+)개 중 (\d+)개\(\d+%\)가 ([\d.]+)cm 미달/).slice(1).map(Number), want = data.products.filter((p) => p.max < nums[2]).length;
-      assert.deepEqual(nums.slice(0, 2), [data.products.length, want]); assert.ok((await $('#find').boundingBox()).height < 80, '첫 화면 발견이 두 줄을 넘음');
-      await $('#find').click(); await page.waitForTimeout(900); assert.ok((await $('#thin-title').boundingBox()).y < 80); assert.equal(Number(line.match(/(\d+)%/)[1]), Math.round(want / data.products.length * 100));
+      const want = data.products.filter((p) => !passes(p.max)).length, thinSay = (await $('#thin-title').innerText()).match(/(\d+)개 중 (\d+)개\((\d+)%\)/).slice(1).map(Number);
+      assert.deepEqual(thinSay, [data.products.length, want, Math.round(want / data.products.length * 100)]);
       // AI별 기둥: 원자료의 가운데값과 같고, 그려진 높이가 실제 cm다
       const g0 = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc')));
-      const mid = Object.values(Object.groupBy(data.guides, (g) => g.ai)).filter((l) => l.length >= 3).map((l) => l.map((g) => g.cm).sort((a, b) => a - b)).map((c) => c[(c.length - 1) >> 1]).sort((a, b) => a - b);
       const cols = await page.evaluate(() => [...document.querySelectorAll('#ais button')].map((e) => [Number(e.dataset.cm), e.getBoundingClientRect().height, e.scrollWidth > e.clientWidth]));
-      assert.deepEqual(cols.map((c) => c[0]), mid); for (const [c, h, cut] of cols) { assert.ok(Math.abs(h - c * g0) < 0.5, `${c}cm 기둥 높이 ${h}`); assert.ok(!cut); }
+      assert.deepEqual(cols.map((c) => c[0]), mids); for (const [c, h, cut] of cols) { assert.ok(Math.abs(h - c * g0) < 0.5, `${c}cm 기둥 높이 ${h}`); assert.ok(!cut); }
       assert.equal(await $('#thin li:visible').count(), want); assert.equal(await $('#thin li .meta a[href*="genrank.com/ko-kr/e/"]').count(), want);
       await page.evaluate(() => scrollTo(0, 0)); assert.ok(await $('#compare-open').isDisabled());
       for (const i of [0, want]) await $('.pick').nth(i).click();
@@ -241,16 +242,23 @@ try {
     })(),
     // 처음 온 사람: 한 가지 선택 → 눌러서 판정 → 영수증 → 다음 할 일
     ...[[390, 844], [390, 664], [320, 568], [1280, 800]].map(async ([w, h]) => {
-      const { ctx, page, errors } = await open(phone(w, h), '', false), $ = (q) => page.locator(q);
+      const { ctx, page, errors } = await open(phone(w, h), '', false), $ = (q) => page.locator(q); await page.waitForTimeout(1000);
       const m = await page.evaluate(() => { const R = (q) => document.querySelector(q).getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, vis = (e) => e.getClientRects().length;
-        return { over: document.documentElement.scrollWidth - innerWidth, picks: [...document.querySelectorAll('.controls>*')].filter(vis).map((e) => e.id), clash: [['.tag', '.controls'], ['.find', '.controls'], ['.find', 'header'], ['#mode', 'h1'], ['#mode', '.controls']].filter(([a, b]) => hit(R(a), R(b))),
-          small: [...document.querySelectorAll('button,summary,input:not([type=radio]),select,.ask label,.bar4 a,.go,.find,.name,.shops a,.acts a,.chips a,.links a,.meta a,.src a')].filter((e) => vis(e) && e.getBoundingClientRect().height < 43.5).map((e) => e.id || e.className || e.textContent), h1: R('h1').height < 45 || innerWidth > 700, find: R('.find').height, folded: [...document.querySelectorAll('.fold')].every((d) => !d.open) }; });
-      assert.equal(m.over, 0); assert.deepEqual(m.picks, ['choose', 'press']); assert.deepEqual(m.clash, [], `${w}×${h} 첫 화면 겹침`); assert.deepEqual(m.small, []); assert.ok(m.h1 && m.folded && m.find < 60, JSON.stringify(m));
+        return { over: document.documentElement.scrollWidth - innerWidth, picks: [...document.querySelectorAll('.controls>*')].filter(vis).map((e) => e.id), clash: [['.src', '.controls'], ['.score', '.controls'], ['#tally', '.find'], ['.board', '.src'], ['#bear', '.board'], ['.score', 'header'], ['#mode', 'h1'], ['#mode', '.controls']].filter(([a, b]) => hit(R(a), R(b))),
+          small: [...document.querySelectorAll('button,summary,input:not([type=radio]),select,.ask label,.bar4 a,.go,.find,.name,.shops a,.acts a,.chips a,.links a,.meta a,.src a')].filter((e) => vis(e) && e.getBoundingClientRect().height < 43.5).map((e) => e.id || e.className || e.textContent), h1: R('h1').height < 45 || innerWidth > 700, find: R('.find').height, cut: [...document.querySelectorAll('.board b,.board em,.board small,#intro,#tally,.vote .src span')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && !e.closest('.src') || e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent), spill: [...document.querySelectorAll('.board>*,.strip li>*')].filter((e) => { const a = e.getBoundingClientRect(), b = e.parentElement; return e.getClientRects().length && (a.width > b.clientWidth + 1 || e.scrollWidth > e.clientWidth + 1); }).map((e) => e.textContent), src: R('.vote .src').height, week: document.querySelector('.vote .src').innerText.includes('측정 주') && R('.src .week').width > 0, boards: [...document.querySelectorAll('.board')].map((e) => [e.getBoundingClientRect().top >= 0 && e.getBoundingClientRect().bottom < innerHeight, e.querySelector('b').textContent]), folded: [...document.querySelectorAll('.fold')].every((d) => !d.open), first: document.querySelector('#choose').value }; });
+      assert.equal(m.over, 0); assert.deepEqual(m.picks, ['choose', 'press']); assert.deepEqual(m.clash, [], `${w}×${h} 첫 화면 겹침`); assert.deepEqual(m.small, []); assert.ok(m.h1 && m.folded && m.find < 60 && m.src < 50 && m.week, JSON.stringify(m)); assert.deepEqual(m.cut, []); assert.deepEqual(m.spill, [], `${w}×${h} 팻말 글자가 넘침`);
+      const start = data.products.find((p) => p.slug === m.first); assert.match(await $('#intro').innerText(), /자취방/); assert.equal(await $('#tally').innerText(), vote(start.max));
+      assert.deepEqual(m.boards, mids.map((c) => [true, c <= start.max ? '돼' : '안 돼']), '팻말이 첫 화면에 없거나 표가 틀림');
+      // 팻말을 누르면 그 AI가 실제로 쓴 문장과 원문 링크가 나온다
+      for (const v of await $('.v').all()) { await v.click(); const say = (await $('#why q').innerText()).trim(), g = data.guides.find((x) => x.quote === say); assert.ok(g, say); assert.ok((await v.getAttribute('aria-label')).includes(`${g.cm}cm부터`)); assert.ok((await $('#why').innerText()).includes(g.week)); assert.equal(await $('#why a').last().getAttribute('href'), `${data.url}#model-answers`); const b = await $('#why').boundingBox(); assert.ok(b.y >= (await v.locator('.board').boundingBox()).y + 40 && b.y + b.height <= h, '근거 카드가 화면 밖'); }
+      await $('.why-x').click(); assert.ok(await $('#why').isHidden());
+      // 두께만 아는 토퍼도 투표한다. 가장 두꺼운 토퍼에서도 곰돌이와 팻말이 겹치지 않는다
+      for (const t of [5, 8, 9, 13]) { await $('#choose').selectOption(`cm-${t}`); assert.equal(await $('#tally').innerText(), vote(t)); assert.equal(await $('.v.yes').count(), yes(t)); await page.waitForTimeout(900); assert.ok(await page.evaluate(() => { const a = document.querySelector('#bear').getBoundingClientRect(), t = document.querySelector('#topper').getBoundingClientRect(); return [...document.querySelectorAll('.board')].every((b) => b.getBoundingClientRect().bottom <= a.top + 6) && a.bottom <= t.top + 14; }), `${w}×${h} ${t}cm 곰돌이 자리`); }
       const thinOne = data.products.reduce((a, b) => (b.max < a.max ? b : a)), thick = data.products.reduce((a, b) => (b.max > a.max ? b : a)), bar = await page.evaluate(() => JSON.parse(document.querySelector('#data').textContent).bar);
       for (const p of [thinOne, thick]) {
-        await page.evaluate(() => scrollTo(0, 0)); await $('#choose').selectOption(p.slug); assert.equal(Number(await $('#cm').innerText()), Math.min(13, p.max)); await $('#press').click(); await page.waitForFunction(() => { const y = document.querySelector('#receipt').getBoundingClientRect().top; return Math.abs(y) < 60; });
+        await page.evaluate(() => scrollTo(0, 0)); await $('#choose').selectOption(p.slug); assert.equal(await $('#tally').innerText(), vote(p.max)); await $('#press').click(); await page.waitForFunction(() => { const y = document.querySelector('#receipt').getBoundingClientRect().top; return Math.abs(y) < 60; });
         const text = await $('#paper').innerText();
-        for (const s of [p.short, `${p.max}cm`, `${N}개 중 ${met(p.max)}개 통과`, p.seen[0].quote, data.latestWeek, p.max < bar ? `${bar}cm 미달` : `${bar}cm 충족`, '실측값이 아니에요', '출처: GenRank.com', 'GenRank 공식 결과 아님']) assert.ok(text.includes(s), `영수증에 ‘${s}’ 없음`);
+        for (const s of [p.short, `${p.max}cm`, `${N}개 중 ${met(p.max)}개 통과`, p.seen[0].quote, data.latestWeek, vote(p.max), passes(p.max) ? '통과' : '탈락', `${bar}cm부터`, '실측값이 아니에요', '출처: GenRank.com', 'GenRank 공식 결과 아님']) assert.ok(text.includes(s), `영수증에 ‘${s}’ 없음`);
         // 고른 만큼 실제로 눌린다: 그림의 가운데 높이와 영수증의 숫자가 같다
         const seen = [];
         for (const [kg, pose] of [['light', 'back'], ['mid', 'side'], ['heavy', 'side']]) {
@@ -260,6 +268,9 @@ try {
         }
         assert.ok(seen[0] > seen[1] && seen[1] >= seen[2], `눌림 순서 ${seen}`); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
       }
+      // 다음 할 일: 통과했으면 가격, 떨어졌으면 통과한 토퍼 목록
+      assert.match(await $('#act-next').getAttribute('href'), /^https:\/\/search\.shopping\.naver\.com/); await $('#choose').selectOption(thinOne.slug); await $('#act-next').click(); await page.waitForTimeout(900);
+      const left = await page.evaluate(() => [...document.querySelectorAll('#list .tops>li')].filter((e) => e.getClientRects().length).map((e) => +e.querySelector('.pick').dataset.max)); assert.equal(left.length, data.products.filter((p) => passes(p.max)).length); assert.ok(left.every(passes)); assert.ok(Math.abs((await $('#thin-title').boundingBox()).y) < 60); await $('#choose').selectOption(thick.slug);
       assert.match(await $('#act-more').getAttribute('href'), new RegExp(`^products/${thick.slug}/`)); assert.equal(await $('#act-source').getAttribute('href'), `${data.url}#model-answers`);
       await $('#act-save').click(); assert.match(await $('#picks-count').innerText(), /1\/5/); assert.equal(await $('#picks > li').count(), 1); assert.match(await $('.news').innerText(), /이번 주/);
       // 링크: 복사가 막혀도 주소가 보이고, 열면 같은 조건의 영수증이 나온다
@@ -270,6 +281,18 @@ try {
       await page.goto(base); assert.equal(await $('#choose').inputValue(), thick.slug); assert.equal(await $('#picks > li').count(), 1); assert.equal(await $('#recent button').first().innerText(), thinOne.short); await $('#recent button').first().click(); assert.ok((await $('#r-head').innerText()).includes(thinOne.short));
       assert.deepEqual(errors, []); await ctx.close(); pass(`${w}×${h}: 토퍼 고르기 → 눌림 → 영수증 → 저장·링크·상세·원문, 다시 열어도 그대로`);
     }),
+    // 다시 온 사람: 새 주에 표가 달라지면 첫 줄에서 알리고, 내 두께 링크도 같은 결과로 열린다
+    (async () => {
+      const { ctx, page, errors } = await open(phone(390, 844), '', false), $ = (q) => page.locator(q), p = data.products[0], put = (n) => page.evaluate(([p, n]) => localStorage.setItem('picks', JSON.stringify([{ id: p.slug, name: p.short, min: p.min, cm: p.max, memo: '', v: { week: '2020-01-05', yes: n, was: null } }])), [p, n]);
+      await put(yes(p.max) + 1); await page.reload(); assert.equal(await $('#intro').innerText(), `${p.short} ‘돼’ ${yes(p.max) + 1}표 → ${yes(p.max)}표`); await page.reload(); assert.match(await $('#intro').innerText(), /표 →/);
+      await put(yes(p.max)); await page.reload(); assert.match(await $('#intro').innerText(), /표는 그대로예요/);
+      await page.evaluate(() => localStorage.removeItem('picks')); await page.goto(base + '?t=cm-9&w=heavy&p=back'); assert.equal(await $('#tally').innerText(), vote(9)); assert.ok(await $('#receipt input[value=heavy]').isChecked()); assert.match(await $('#paper').innerText(), /내 9cm 토퍼/);
+      await $('#act-save').click(); assert.match(await $('#intro').innerText(), /저장한 토퍼 1개/); await page.goto(base + '?show=pass'); assert.equal(await $('#filter-t').inputValue(), 'ok');
+      // 10주 도장과 AI별 표는 원자료와 같다
+      const first0 = await page.evaluate(() => JSON.parse(document.querySelector('#data').textContent).first), top = data.products.find((x) => x.slug === first0), weeks = new Set(top.seen.map((s) => s.week)); assert.equal(await $('.weeks .on').count(), weeks.size); assert.equal(await $('.weeks li').count(), data.weeks.length);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.split tbody tr')].map((r) => [...r.querySelectorAll('b')].map((b) => parseInt(b.textContent)))); assert.equal(rows.reduce((a, r) => a + r[1], 0), N); assert.equal(rows[0][0], Math.max(...Object.values(Object.groupBy(data.products.flatMap((x) => [...new Set(x.seen.map((s) => s.ai))]), (a) => a)).map((l) => l.length)));
+      assert.deepEqual(errors, []); await ctx.close(); pass('다시 열면 바뀐 표를 알림, 내 두께로 투표·공유, 10주 도장과 AI별 표가 원자료와 같음');
+    })(),
     (async () => {
       const { ctx, page, errors } = await open(phone(390, 844), '', false), $ = (q) => page.locator(q), shown = () => page.evaluate(() => [...document.querySelectorAll('#list .tops>li')].filter((e) => e.getClientRects().length).length);
       assert.equal(await shown(), data.products.length); await $('#filter-t').selectOption('10'); assert.equal(await shown(), data.products.filter((p) => p.max >= 10).length);
@@ -308,8 +331,11 @@ try {
     await page.locator('#ai-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.waitForTimeout(1500); await page.screenshot({ path: S('10-ai-thickness') }); await page.locator('#thin-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.waitForTimeout(300); await page.screenshot({ path: S('4-products') });
     await page.getByRole('heading', { name: 'AI는 바닥용을' , includeHidden: true }).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('5-answers') }); await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.screenshot({ path: S('6-source-button') }); await ctx.close();
     // README의 휴대폰 화면 2장: 첫 화면, 영수증과 비교함
-    const D = (n) => new URL(`../docs/${n}.png`, import.meta.url).pathname, m = await open(phone(390, 844), '', false); await m.page.waitForTimeout(600); await m.page.screenshot({ path: D('mobile-390-first') });
+    const D = (n) => new URL(`../docs/${n}.png`, import.meta.url).pathname, m = await open(phone(390, 844), '', false); await m.page.waitForTimeout(1200); await m.page.screenshot({ path: D('mobile-390-first') });
     await m.page.locator('#press').click(); await m.page.waitForTimeout(2600); await m.page.locator('#act-save').click(); await m.page.locator('#list .pick').first().click(); await m.page.locator('#paper').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12)); await m.page.waitForTimeout(500); await m.page.screenshot({ path: D('mobile-390-receipt') });
+    await m.page.locator('#odd').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY + 30)); await m.page.waitForTimeout(300); await m.page.screenshot({ path: S('15-ten-weeks') });
+    for (const [n, q] of [['16-slow', '?demo=slow'], ['17-error', '?demo=error'], ['18-empty', '']]) { const s = await open(phone(390, 844), q, false); if (q) await s.page.locator('#status .state:visible').waitFor(); else { await s.page.locator('#filter-q').fill('없는 토퍼'); await s.page.locator('#thin-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); } await s.page.waitForTimeout(900); await s.page.screenshot({ path: S(n) }); await s.ctx.close(); }
+    { const s = await open(phone(390, 844), '', false); await s.page.locator('.v').nth(3).click(); await s.page.waitForTimeout(900); await s.page.screenshot({ path: S('19-why') }); await s.ctx.close(); }
     await m.page.locator('#mine').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY)); await m.page.waitForTimeout(300); await m.page.screenshot({ path: S('14-my-picks') }); await m.ctx.close();
   }
   console.log(`${ok}개 묶음 통과`);

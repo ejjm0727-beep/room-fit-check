@@ -42,6 +42,8 @@ export const picks = {
   /* 꽉 찼으면 넣지 않고 false */
   add(p) { if (this.has(p.id)) return true; if (this.all().length >= MOST) return false; this.save([...this.all(), { memo: '', ...p }]); return true; },
   remove(id) { this.save(this.all().filter((p) => p.id !== id)); },
+  /* 새 측정 주가 들어오면 지난번 표를 남겨 두고 이번 표를 적는다 */
+  vote(week, count) { this.save(this.all().map((p) => (p.v?.week === week ? p : { ...p, v: { week, yes: count(p.cm), was: p.v ? { week: p.v.week, yes: p.v.yes } : null } }))); },
   memo(id, memo) { this.save(this.all().map((p) => (p.id === id ? { ...p, memo } : p))); },
 };
 export const shop = {

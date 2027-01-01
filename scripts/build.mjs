@@ -2,37 +2,41 @@
 // 제품·두께·AI별 주소는 page-product.mjs, page-thickness.mjs, page-ai.mjs가 만든다.
 import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { brief, byThick, fact, first, json, receiptData, CMS, ais, answersUrl, anyAuto, at, bar, barName, came, current, data, enough, esc, firstWeek, gap, gone, guideRow, guides, head, highAi, latestWeek, lowAi, lowSay, met, mixed, n, names, nowList, pages, past, prevList, prevWeek, products, range, rest, rows, share, shop, shortWeek, site, source, stay, thin, totalAnswers, url, useWeek, weekly } from './shared.mjs';
-import { receiptHTML } from '../src/receipt.js';
+import { brief, byThick, first, judges, score, tally, anyAi, json, receiptData, CMS, ais, answersUrl, anyAuto, at, bar, came, current, data, enough, esc, firstWeek, gap, gone, guideRow, guides, head, highAi, latestWeek, lowAi, lowSay, met, mixed, n, names, nowList, pages, past, prevList, prevWeek, products, range, rest, rows, share, shop, shortWeek, site, source, stay, thin, totalAnswers, url, weekly } from './shared.mjs';
+import { ownOf, receiptHTML } from '../src/receipt.js';
+import { boardHTML, factOf, word } from '../src/votes.js';
 import { productPage, productPath } from './page-product.mjs';
 import { thicknessPage, thicknessPath } from './page-thickness.mjs';
 import { aiPage, aiPath } from './page-ai.mjs';
 
-const title = '맨바닥에 깔아도 돼? | AI가 추천한 바닥 토퍼 눌림 판정 영수증';
-const desc = `AI가 추천한 이름에 ‘바닥’이 든 토퍼 ${products.length}개 중 ${thin.length}개(${share}%)가 ${bar}cm 미달. 토퍼를 골라 누웠을 때 얼마나 꺼질지 눌러 보고, 근거 문장이 적힌 판정 영수증을 받으세요. 출처: GenRank.com`;
+const top = brief(first), every = top.count === data.weeks.length, often = every ? `${data.weeks.length}주 내내` : `${data.weeks.length}주 중 ${top.count}주`, vote = tally(top.max, judges), voters = word(judges.length);
+const title = `맨바닥에 깔아도 돼? | AI ${voters}의 판정으로 고르는 자취방 바닥 토퍼`;
+const desc = `내일 살 자취방 바닥 토퍼, AI ${voters}의 기준에 대 보세요. ${often} 추천된 ${top.short} ${range(first)}cm도 투표는 ${score(top.max, judges)}. 토퍼를 고르면 AI마다 ‘돼, 안 돼’와 근거 문장이 바로 나와요. 출처: GenRank.com`;
 const c = receiptData(''), sorted = [...products].sort(byThick), shown = Math.min(13, Math.max(5, first.max)), src = data.data_source;
 const option = (p) => `<option value="${p.slug}"${p === first ? ' selected' : ''}>${esc(p.short)}${p.short.includes(`${range(p)}cm`) ? '' : ` ${range(p)}cm`}</option>`;
+const picker = anyAi[0], quiet = picker && picker.said < Math.max(...anyAi.map((a) => a.said)) / 2;
 const kst = (t) => { const d = new Date(+new Date(t) + 9 * 36e5).toISOString(); return `${d.slice(0, 10)} ${d.slice(11, 16)} (한국 시간)`; };
 const fold = (id, h, body) => `<section class="folded" id="${id}"><details class="fold"><summary><h2>${h}</h2></summary>
 ${body}
 </details></section>`;
 const html = head({ path: '', title, desc }) + `<body>
-<div class="room" id="room">
+<div class="room vote" id="room">
 <div class="wood"></div>
+<div class="votes" id="votes" role="group" aria-label="AI ${voters}의 판정">${boardHTML(top.max, judges)}</div>
 <div class="topper" id="topper"><div class="edge" id="edge"></div></div>
 <img class="bear" id="bear" src="assets/bear-puzzled.png" data-pose="puzzled" alt="" aria-hidden="true" width="408" height="220" hidden>
 <div class="wall" id="wall">
 <header>
 <h1>맨바닥에 깔아도 돼?</h1>
-<p id="intro">AI가 추천한 바닥 토퍼, 누우면 얼마나 꺼질까요?</p>
+<p id="intro">내일 살 자취방 토퍼, AI ${voters} 기준에 대 보세요</p>
 </header>
 <button type="button" id="mode" aria-pressed="false">실물 줄자</button>
-<a class="find" id="find" href="#thin-title"><span><i>AI가 추천한 </i>‘바닥’ 토퍼 ${fact}<br><small>${bar}cm는 ${useWeek ? '이번 주 AI 답변의 가장 낮은 바닥 기준' : 'AI 바닥 기준 절반을 넘기는 두께'}<i> · 근거 보기</i></small></span></a>
 <div class="controls">
-<select id="choose" aria-label="토퍼 고르기">${sorted.map(option).join('')}</select>
+<select id="choose" aria-label="토퍼 고르기"><optgroup label="AI가 추천한 바닥 토퍼">${sorted.map(option).join('')}</optgroup><optgroup label="두께만 알아요">${CMS.map((x) => ownOf(`cm-${x}`)).map((p) => `<option value="${p.slug}">${p.short}</option>`).join('')}</optgroup></select>
 <input id="range" class="tool" type="range" min="5" max="13" step="0.5" value="${shown}" aria-label="토퍼 두께(cm)">
-<button type="button" class="tool" id="fit-open">카드 보정</button><button type="button" class="tool" id="gauge-open">내 이불 두께 재기</button><button type="button" id="press">눌러서 판정 받기</button>
+<button type="button" class="tool" id="fit-open">카드 보정</button><button type="button" class="tool" id="gauge-open">내 이불 두께 재기</button><button type="button" id="press">영수증 받기</button>
 </div>
+<div class="score" id="score"><p role="status"><b id="tally">${score(top.max, judges)}</b><span class="mark ${vote.result === '통과' ? 'ok' : 'low'}" id="mark">${vote.result}</span></p><a class="find" id="find" href="#odd"><span id="fact">${factOf(top, c)}</span></a></div>
 <div class="tag">
 <p class="cm num"><span id="cm">${shown}</span><small>cm</small></p>
 <p class="aside"><span id="scale">어림 크기</span><span class="hint">윗면을 끌어 보세요</span><span class="over" id="over" hidden></span></p>
@@ -41,6 +45,7 @@ const html = head({ path: '', title, desc }) + `<body>
 <div class="feel" id="feel" role="status" hidden><p id="feel-say"></p><p id="feel-ai"></p><p class="fine">참고용 체감 표현이에요. <span id="feel-deep">4.4</span>cm 꺼진다고 가정한 그림이고, 압축률 실측값이 아니에요. 출처: GenRank.com, 자체 분석</p></div>
 </div>
 </div>
+<div class="why" id="why" role="region" aria-live="polite" aria-label="AI가 쓴 문장" hidden></div>
 <ul class="ruler" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<li style="--n:${i + 1}"><span>${i + 1}</span></li>`).join('')}</ul>
 <p class="now" id="now" hidden><span id="now-say"></span></p>
 </div>
@@ -81,13 +86,23 @@ const html = head({ path: '', title, desc }) + `<body>
 
 <main>
 <section id="receipt">
-<h2 tabindex="-1" id="receipt-title">적힌 두께와 누웠을 때, 이만큼 달라요</h2>
+<h2 tabindex="-1" id="receipt-title">판정 영수증</h2>
 ${receiptHTML(brief(first), c, { href: `products/${first.slug}/`, text: '제품 상세 보기' })}
+</section>
+
+<section id="odd">
+<h2><span class="nb">${often} 추천된 바닥 토퍼,</span> <span class="nb">두께 투표는 ${score(top.max, judges)}</span></h2>
+<p>이름에 ‘바닥’이 든 추천 토퍼 ${products.length}개 가운데 ${every && products.filter((p) => brief(p).count === data.weeks.length).length === 1 ? '한 주도 빠지지 않은 건 하나뿐이에요' : '가장 자주 나온 토퍼예요'}. <a href="products/${first.slug}/">${esc(top.short)}</a>, ${range(first)}cm. 그런데 AI ${voters} 중 ${vote.no ? word(vote.no) : '아무도 없음'}은 바닥에 깔려면 더 두꺼워야 한다고 말했어요.</p>
+<ol class="weeks" aria-label="주마다 추천됐는지">${[...data.weeks].reverse().map(({ week }) => { const on = first.seen.some((x) => x.week === week); return `<li class="${on ? 'on' : ''}"><span>${+week.slice(5, 7)}.${+week.slice(8)}</span><b>${on ? '추천' : '없음'}</b></li>`; }).join('')}</ol>
+<h3>${quiet ? '토퍼를 골라 준 AI와 두께를 말해 준 AI가 달랐어요' : 'AI마다 알려 준 토퍼와 두께'}</h3>
+<p>${quiet ? `바닥 토퍼를 가장 많이 알려 준 ${picker.name}은 ${data.weeks.length}주 동안 바닥 두께를 ${picker.said ? `${picker.said}편에서만` : '한 번도'} 숫자로 말${picker.said ? '했어요' : '하지 않았어요'}. 한 곳에만 물으면 토퍼와 기준을 나란히 놓고 보기 어려워요.` : `${data.weeks.length}주 동안 모은 답변을 나란히 놓았어요.`}</p>
+<table class="split"><thead><tr><th scope="col">AI</th><th scope="col">알려 준 바닥 토퍼</th><th scope="col">두께를 말한 답</th></tr></thead><tbody>${anyAi.map((a) => `<tr><th scope="row">${esc(a.name)}</th><td><i style="--v:${a.gave / Math.max(...anyAi.map((x) => x.gave))}"></i><b>${a.gave}개</b></td><td><i style="--v:${a.said / Math.max(...anyAi.map((x) => x.said))}"></i><b>${a.said}편</b></td></tr>`).join('')}</tbody></table>
+<p class="note tiny">이름에 ‘바닥’이 있고 두께가 적힌 토퍼만 셌어요. 0개라고 토퍼를 추천하지 않은 것은 아니에요. ${first.bedToo ? `${esc(top.short)}은 이름에 ‘침대’도 있어 침대 위에 까는 용도일 수 있어요. ` : ''}${source} · 측정 주 ${firstWeek}~${latestWeek} · 자체 분석, GenRank 공식 결과 아님</p>
 </section>
 
 <section id="mine">
 <h2 tabindex="-1">내 방 후보 비교함 <small id="picks-count">0/5</small></h2>
-<p id="picks-none">후보를 5개까지 저장해 두세요. 매주 새 답변이 들어오면 아직 추천되는지 여기서 알려 드려요.</p>
+<p id="picks-none">후보를 5개까지 저장해 두세요. 월요일마다 새 답변이 들어오면 ‘돼’ 표가 늘었는지 줄었는지 첫 화면에서 알려 드려요.</p>
 <ul class="rows picks" id="picks"></ul>
 <button type="button" class="wide" id="compare-open" disabled>2개 이상 넣으면 겹쳐 볼 수 있어요</button>
 <div id="recent-box" hidden><h3>최근 본 토퍼</h3><div class="chips" id="recent"></div></div>
@@ -98,8 +113,8 @@ ${receiptHTML(brief(first), c, { href: `products/${first.slug}/`, text: '제품 
 </section>
 
 <section>
-<h2 id="thin-title">이름엔 ‘바닥’인데, <span class="nb">${products.length}개 중 ${thin.length}개는 ${bar}cm도 안 돼요</span></h2>
-<p>${data.weeks.length}주 동안 AI가 추천한 토퍼 가운데 이름에 ‘바닥’이 있고 두께가 적힌 것만 셌어요. ${thin.length}개 중 ${thin.filter((p) => p.bedToo).length}개는 이름에 ‘침대’도 함께 있어 침대 위에 까는 용도일 수 있어요.</p>
+<h2 id="thin-title"><span class="nb">이름엔 ‘바닥’인데,</span> <span class="nb">${products.length}개 중 ${thin.length}개(${share}%)는 탈락</span></h2>
+<p>${data.weeks.length}주 동안 AI가 추천한 토퍼 가운데 이름에 ‘바닥’이 있고 두께가 적힌 것만 셌어요. AI 과반이 ‘돼’라고 하는 ${bar}cm보다 얇으면 탈락이에요. ${thin.length}개 중 ${thin.filter((p) => p.bedToo).length}개는 이름에 ‘침대’도 함께 있어 침대 위에 까는 용도일 수 있어요.</p>
 <form class="filter" id="filter" role="search"><label>토퍼 이름<input type="text" id="filter-q" autocomplete="off" maxlength="30" placeholder="이름으로 찾기"></label>
 <label>두께<select id="filter-t"><option value="">모두</option><option value="low">${bar}cm 미달</option><option value="ok">${bar}cm 이상</option><option value="10">10cm 이상</option></select></label></form>
 <div class="list" id="list" data-state="ok">
@@ -166,6 +181,7 @@ ${past.map(guideRow).join('\n')}
 ${fold('how', '이렇게 셌어요', `<ul class="how">
 <li>“${esc(data.question)}”라는 질문에 AI가 ${data.weeks.length}주 동안 내놓은 답변 ${totalAnswers}편을 읽었어요.</li>
 <li>그중 맨바닥용 최소 두께를 숫자로 말한 ${n}편만 셌어요. “8~10cm 이상”은 낮은 쪽인 8cm로 봤어요.</li>
+<li>표는 3편 이상 말한 AI ${judges.length}곳의 가운데값으로 셌어요. 토퍼의 적힌 두께가 그 값 이상이면 ‘돼’예요. AI가 그 토퍼를 직접 심사한 것은 아니에요.</li>
 <li>같은 AI가 비슷한 말을 되풀이하기도 해서, 서로 다른 의견 ${n}개는 아니에요.</li>
 <li>소재와 단단함, 몸무게에 따라 바닥이 느껴지는 정도는 달라요. 여기서는 두께만 볼 수 있어요.</li>
 ${anyAuto ? '<li>‘자동 분류’라고 적힌 줄은 매주 월요일에 규칙으로 읽은 것이라, 사람이 읽은 것보다 틀릴 수 있어요.</li>\n' : ''}</ul>`)}
@@ -205,7 +221,7 @@ ${anyAuto ? '<li>‘자동 분류’라고 적힌 줄은 매주 월요일에 규
 <p>AI 답변은 사실과 다를 수 있어요. 제품을 추천하거나 보증하지 않아요.</p>
 </footer>
 </main>
-${json('data', { latestWeek, url, bar, pair: gap ? [lowAi.name, highAi.name] : [], ais: ais.map(({ name, cm }) => ({ name, cm })), guides: guides.map(({ cm }) => ({ cm })), receipt: c, first: first.slug, products: sorted.map(brief) })}
+${json('data', { latestWeek, url, bar, pair: gap ? [lowAi.name, highAi.name] : [], ais: ais.map(({ name, cm }) => ({ name, cm })), guides: guides.map(({ cm }) => ({ cm })), receipt: c, first: first.slug, judges, products: sorted.map(brief) })}
 <script type="module" src="app.js"></script>
 </body>
 </html>
@@ -217,14 +233,16 @@ await write('', html);
 for (const p of products) await write(productPath(p), productPage(p));
 for (const c of CMS) await write(thicknessPath(c), thicknessPage(c));
 for (const a of ais) await write(aiPath(a), aiPage(a));
-for (const f of ['style.css', 'app.js', 'slab.js', 'local.js', 'page.js', 'status.js', 'gauge.js', 'bear.js', 'ruler.js', 'receipt.js', 'receipt-ui.js']) await copyFile(at(`src/${f}`), at(`dist/${f}`));
+for (const f of ['style.css', 'app.js', 'slab.js', 'local.js', 'page.js', 'status.js', 'gauge.js', 'bear.js', 'ruler.js', 'receipt.js', 'receipt-ui.js', 'votes.js']) await copyFile(at(`src/${f}`), at(`dist/${f}`));
 await mkdir(at('dist/data/'), { recursive: true });
 await copyFile(at('data/topper.json'), at('dist/data/topper.json'));
 await writeFile(at('dist/icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#EFA49E" d="M0 0h32v32H0z"/><path fill="#e2caa8" d="M0 25h32v7H0z"/><rect x="3" y="11" width="26" height="15" rx="5" fill="#fffaf0"/><path stroke="#c9b28e" stroke-dasharray="3 2" d="M4 16.5h24"/></svg>\n');
 await writeFile(at('dist/robots.txt'), `User-agent: *\nAllow: /\n${site ? `Sitemap: ${site}sitemap.xml\n` : ''}`);
-if (site) await writeFile(at('dist/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${site}${p}</loc><lastmod>${latestWeek}</lastmod></url>`).join('\n')}</urlset>\n`);
+if (site) await writeFile(at('dist/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${site}${p.path}</loc><lastmod>${latestWeek}</lastmod></url>`).join('\n')}</urlset>\n`);
 else console.warn('SITE_URL이 없어 canonical과 sitemap을 뺐습니다. 배포할 때 SITE_URL=https://주소/ 를 넣으세요.');
 await copyFile(at('src/og.png'), at('dist/og.png')).catch(() => console.warn('src/og.png가 없습니다. npm run shots로 만드세요.'));
 await cp(at('assets/'), at('dist/assets/'), { recursive: true });
 if (existsSync(at('src/og/'))) await cp(at('src/og/'), at('dist/og/'), { recursive: true });
+/* 주소마다 단 제목·설명·공유 그림 목록 */
+await writeFile(at('docs/pages.md'), `# 주소마다 다른 제목, 설명, 공유 그림\n\n빌드할 때 \`scripts/shared.mjs\`의 \`head()\`가 각 주소에 단 값을 그대로 적은 목록입니다. ${pages.length}개, ${latestWeek} 주 자료.\n\n| 주소 | title | meta description | og:image |\n|---|---|---|---|\n${pages.map((p) => `| [/${p.path}](${site}${p.path}) | ${p.title.replaceAll('|', '\\|')} | ${p.desc.replaceAll('|', '\\|')} | [${p.og}](${site}${p.og}) |`).join('\n')}\n`);
 console.log(`페이지 ${pages.length}개 · dist/index.html ${(html.length / 1024).toFixed(0)}KB`);

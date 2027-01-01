@@ -14,10 +14,11 @@ export function setupBear(img, room, topper, texts) {
     /* 글자와 토퍼 윗면 사이에 자리가 있으면 위에, 없으면 토퍼 앞면의 아래층 이음선에 눕힌다 */
     place(height) {
       const full = room.clientWidth, floor = room.getBoundingClientRect().bottom - topper.getBoundingClientRect().bottom;
-      const top = room.clientHeight - floor - height, wide = full >= 700, text = full >= 1000 ? 0 : Math.max(...texts.map((e) => e.getBoundingClientRect().bottom)) - room.getBoundingClientRect().top;
+      const top = room.clientHeight - floor - height, wide = full >= 700, text = full >= 1000 && !room.classList.contains('vote') ? 0 : Math.max(...texts().map((e) => e.getBoundingClientRect().bottom)) - room.getBoundingClientRect().top;
       const want = wide ? 230 : Math.min(152, full * 0.39), tall = img.dataset.pose === 'puzzled' ? RATIO : 262 / 408;
       const fit = (top - text - 2) / tall;
-      front = fit < want * 0.72; w = front ? want * 0.86 : Math.min(want, fit);
+      front = fit < (room.classList.contains('vote') ? 48 : want * 0.72); // 투표 화면에서는 작아져도 토퍼 위에 눕는다
+       w = front ? want * 0.86 : Math.min(want, fit);
       const lid = Math.min(height * 0.27, 92);
       img.style.width = w + 'px'; img.style.left = (full - w) / 2 - (wide ? 0 : 6) + 'px';
       img.style.bottom = (front ? Math.min(floor + (height - lid) * 0.48 - 3, room.clientHeight - text - 10 - w * tall) : floor + height - 6) + 'px';

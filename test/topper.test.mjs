@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { bodyHTML, leftOf } from '../src/receipt.js';
+import { bodyHTML, leftOf, ownOf } from '../src/receipt.js';
+import { passLine, score, tally } from '../src/votes.js';
 import { addWeek } from '../scripts/auto.mjs';
 import { thickness, products, floorGuides } from '../scripts/topper.mjs';
 const data = JSON.parse(readFileSync(new URL('../data/topper.json', import.meta.url)));
@@ -83,10 +84,13 @@ test('자료 출처 기록은 최신 주의 API 응답을 가리키고 화면에
   assert.equal(s.week, data.latestWeek); assert.ok(s.endpoint.startsWith('https://www.genrank.com/api/v2/questions/' + data.slug) && s.endpoint.endsWith('week=' + s.week)); assert.ok(!Number.isNaN(Date.parse(s.fetched_at))); assert.equal(s.raw_cache_path, `data/cache/${s.week}/questions/${data.slug}.json`);
   for (const v of [s.endpoint, s.week, s.fetched_at, s.raw_cache_path]) assert.ok(h.includes(v), v);
 });
-test('첫 화면의 한 줄은 자료에서 센 값이고, 판정은 눌림 가정과 무관하다', () => {
-  const h = page('index.html'), [, all, low, share, bar] = h.replace(/<[^>]+>/g, '').match(/토퍼 (\d+)개 중 (\d+)개\((\d+)%\)가 ([\d.]+)cm 미달/).map(Number), thin = data.products.filter((p) => p.max < bar).length;
-  assert.deepEqual([all, low, share], [data.products.length, thin, Math.round(thin / data.products.length * 100)]);
-  const c = { bar, cms: data.guides.map((g) => g.cm), latest: data.latestWeek, weeks: data.weeks.length, answersUrl: data.url, up: '' }, p = { short: 'x', min: 7, max: 7, ai: 'a', week: data.latestWeek, quote: 'q', count: 1 };
-  const pass = (w, pose) => bodyHTML(p, c, w, pose).match(/\d+개 중 \d+개 통과/)[0]; assert.equal(pass('light', 'back'), pass('heavy', 'side'));
+test('투표는 자료의 가운데값으로 세고, 눌림 가정과 무관하며, 모든 페이지에 같은 값이 나온다', () => {
+  const judges = Object.entries(Object.groupBy(data.guides, (g) => g.ai)).filter(([, l]) => l.length >= 3).map(([name, l]) => { const c = l.map((g) => g.cm).sort((a, b) => a - b); return { slug: name, name, n: c.length, cm: c[(c.length - 1) >> 1] }; });
+  for (const p of data.products) assert.ok(page(`products/${p.slug}/index.html`).includes(`AI 투표 ${score(p.max, judges)} |`), p.slug);
+  const line = passLine(judges); assert.equal(tally(line, judges).result, '통과'); assert.notEqual(tally(line - 0.1, judges).result, '통과');
+  assert.deepEqual([tally(8, [{ cm: 7 }, { cm: 9 }]).result, tally(8, [{ cm: 7 }]).result, passLine([])], ['동점', '통과', undefined]);
+  const c = { bar: line, cms: data.guides.map((g) => g.cm), latest: data.latestWeek, weeks: data.weeks.length, answersUrl: data.url, up: '', judges, passes: 4 }, p = { short: 'x', min: 7, max: 7, ai: 'a', week: data.latestWeek, quote: 'q', count: 1 };
+  const strip = (w, pose) => bodyHTML(p, c, w, pose).split('<dl')[0]; assert.equal(strip('light', 'back'), strip('heavy', 'side'));
   assert.ok(leftOf(7, 'light', 'back') > leftOf(7, 'heavy', 'side')); for (const cm of [5, 8, 13]) assert.ok(leftOf(cm, 'heavy', 'side') > 0);
+  assert.equal(ownOf('cm-9').max, 9); for (const bad of ['cm-99', 'cm-', 'x', null, 'cm-9"><b>']) assert.equal(ownOf(bad), undefined);
 });
