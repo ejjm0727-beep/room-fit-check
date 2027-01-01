@@ -17,10 +17,10 @@ let ok = 0;
 const pass = (t) => { ok++; console.log('통과', t); };
 // 화면을 한꺼번에 너무 많이 열면 느려져 엉뚱한 시간 초과가 난다. 5개까지만 같이 연다
 let free = 5; const queue = [];
-/* tool: 줄자 화면으로 시작하고 접힌 칸을 편다(두께·카드·이불 검사용). 처음 온 사람의 화면은 open(…, '', false)로 본다 */
+/* tool: 줄자 화면으로 시작하고 접힌 칸을 편다(두께·카드·이불 검사용). false면 AI 투표 화면, 'line'이면 처음 온 사람의 화면 */
 const open = async (opt, path = '', tool = true) => {
   if (free) free--; else await new Promise((r) => queue.push(r));
-  const ctx = await browser.newContext(opt); ctx.setDefaultTimeout(8000); ctx.setDefaultNavigationTimeout(20000); ctx.on('close', () => { const next = queue.shift(); if (next) next(); else free++; }); if (tool) await ctx.addInitScript(() => { try { sessionStorage.setItem('mode', 'ruler'); } catch { /* */ } addEventListener('DOMContentLoaded', () => document.querySelectorAll('details').forEach((d) => { d.open = true; })); }); const page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext(opt); ctx.setDefaultTimeout(8000); ctx.setDefaultNavigationTimeout(20000); ctx.on('close', () => { const next = queue.shift(); if (next) next(); else free++; }); if (tool === false) await ctx.addInitScript(() => { try { sessionStorage.setItem('mode', 'receipt'); } catch { /* */ } }); if (tool === true) await ctx.addInitScript(() => { try { sessionStorage.setItem('mode', 'ruler'); } catch { /* */ } addEventListener('DOMContentLoaded', () => document.querySelectorAll('details').forEach((d) => { d.open = true; })); }); const page = await ctx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto(base + path); await page.evaluate(() => document.fonts.ready);
   return { ctx, page, errors };
@@ -240,7 +240,28 @@ try {
       assert.ok(Math.abs(await ip.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))) - 460 / 3 / 2.54) < 0.01); await ip.ctx.close();
       pass('내 이불 두께 재기: 선 높이 = 표시 cm, 저장·결과 그림·비교에 반영, 작은 화면에서도 조작 가능, 아이폰은 카드 없이 규격으로 맞춤');
     })(),
-    // 처음 온 사람: 한 가지 선택 → 눌러서 판정 → 영수증 → 다음 할 일
+    // 첫 화면: 기준선은 실물 높이에 있고, 글·버튼·손잡이·곰돌이가 서로 겹치지 않는다
+    ...[[390, 844], [390, 664], [360, 740], [360, 640], [320, 568], [768, 1024], [1280, 800]].map(async ([w, h]) => {
+      const { ctx, page, errors } = await open(phone(w, h), '', 'line'), $ = (q) => page.locator(q), bar = await page.evaluate(() => JSON.parse(document.querySelector('#data').textContent).bar);
+      const see = () => page.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(), vis = (e) => e.getClientRects().length, hit = (a, b) => a.width && b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc')), floor = box('#topper').bottom, line = document.querySelector('#line'), y = line.getBoundingClientRect().top, chip = line.firstElementChild.getBoundingClientRect(), texts = ['#head', '.controls', '#reach-who', '#reach-gap', '#why9', '.scale-row', '.src'];
+        return { over: document.documentElement.scrollWidth - innerWidth, on: !line.hidden, goal: (floor - y) / k, off: document.querySelector('#line-out').textContent, mat: box('#topper').height / k, room: floor / k, say: document.querySelector('#reach-gap').textContent,
+          clash: [...texts.flatMap((a, i) => texts.slice(i + 1).map((b) => [a, b])), ...texts.map((a) => [a, '#bed-grip']), ['#bear', '.src'], ['#bear', '#bed-grip'], ['#stand', '#bear'], ['#mode', 'h1'], ['#mode', '.controls']].filter(([a, b]) => hit(box(a), box(b))).map(String), crossed: line.hidden ? [] : [...texts, '#mode'].filter((q) => { const b = box(q); return b.width && b.top < y + 8 && b.bottom > y - 4 || hit(b, chip); }),
+          cut: [...document.querySelectorAll('#reach-gap,#why9,.scale-row>*,#intro,#press,.stand span,.goal span')].filter((e) => vis(e) && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || e.getBoundingClientRect().right > innerWidth)).map((e) => e.textContent), small: [...document.querySelectorAll('.room button,.room select')].filter((e) => vis(e) && e.getBoundingClientRect().height < 43.5).map((e) => e.id), week: vis(document.querySelector('.src .week')) > 0 }; });
+      assert.match(await $('#intro').innerText(), /자취방/); assert.equal(await $('#choose').inputValue(), 'bed'); assert.ok(await $('#stand').isVisible()); await page.waitForTimeout(900);
+      for (const cm of [3, 0.5, 5.5, 7, +(bar - 0.1).toFixed(1), bar, 12.4]) {
+        await $('#bed-range').fill(String(cm)); await page.waitForTimeout(700); const m = await see(), gap = +(bar - cm).toFixed(1), at = `${w}×${h} ${cm}cm`;
+        assert.equal(m.over, 0, at); assert.ok(Math.abs(m.mat - Math.min(cm, m.room)) < 0.06, `${at} 그린 높이 ${m.mat}`); assert.equal(m.say, gap > 0 ? `${gap}cm 모자라요` : gap ? `${-gap}cm 넘었어요` : '기준선에 딱!'); assert.deepEqual([m.clash, m.crossed, m.cut, m.small], [[], [], [], []], at); assert.ok(m.week);
+        if (m.on) assert.ok(Math.abs(m.goal - bar) < 0.08, `${at} 기준선 ${m.goal}`); else assert.match(m.off, /기준선은 화면/); if (h >= 640) assert.ok(m.on, `${at} 기준선이 안 보임`);
+      }
+      // 손잡이를 끌면 실물 cm만큼 바뀌고 저장된다. 다음 할 일은 기준선을 넘는 토퍼
+      await $('#bed-range').fill('3'); const k = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ppc'))), g = await $('#bed-grip').boundingBox(); await page.mouse.move(g.x + 20, g.y + 30); await page.mouse.down(); await page.mouse.move(g.x + 20, g.y + 30 - k, { steps: 6 }); await page.mouse.up();
+      assert.equal(await $('#reach-who').innerText(), '내 이불 4cm'); assert.ok(await $('#stand').isHidden()); await page.reload(); assert.equal(await $('#reach-who').innerText(), '내 이불 4cm');
+      const p = data.products.reduce((a, b) => (b.max < a.max ? b : a)); await $('#choose').selectOption(p.slug); assert.match(await $('#reach-who').innerText(), new RegExp(`${p.max}cm$`)); assert.equal(await $('#reach-gap').innerText(), `${+(bar - p.max).toFixed(1)}cm 모자라요`); assert.ok(await $('#bed-grip').isHidden());
+      await $('#why9').click(); assert.equal(await $('#tally').innerText(), vote(p.max)); assert.equal(await $('.v').count(), mids.length); await $('#mode').click(); assert.equal(await $('#choose').inputValue(), 'bed');
+      await $('#fit-line').click(); await $('#fit-cancel').click(); await $('#press').click(); await page.waitForFunction(() => Math.abs(document.querySelector('#thin-title').getBoundingClientRect().top) < 60); assert.equal(await $('#filter-t').inputValue(), 'ok');
+      assert.deepEqual(errors, []); await ctx.close(); pass(`${w}×${h} 첫 화면: 기준선 ${bar}cm가 실물 높이, 이불을 대면 모자란 cm, 겹침 0, 투표·통과 토퍼로 이어짐`);
+    }),
+    // AI 투표 화면: 한 가지 선택 → 눌러서 판정 → 영수증 → 다음 할 일
     ...[[390, 844], [390, 664], [320, 568], [1280, 800]].map(async ([w, h]) => {
       const { ctx, page, errors } = await open(phone(w, h), '', false), $ = (q) => page.locator(q); await page.waitForTimeout(1000);
       const m = await page.evaluate(() => { const R = (q) => document.querySelector(q).getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, vis = (e) => e.getClientRects().length;
@@ -331,10 +352,11 @@ try {
     await page.locator('#ai-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.waitForTimeout(1500); await page.screenshot({ path: S('10-ai-thickness') }); await page.locator('#thin-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.waitForTimeout(300); await page.screenshot({ path: S('4-products') });
     await page.getByRole('heading', { name: 'AI는 바닥용을' , includeHidden: true }).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); await page.screenshot({ path: S('5-answers') }); await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.screenshot({ path: S('6-source-button') }); await ctx.close();
     // README의 휴대폰 화면 2장: 첫 화면, 영수증과 비교함
-    const D = (n) => new URL(`../docs/${n}.png`, import.meta.url).pathname, m = await open(phone(390, 844), '', false); await m.page.waitForTimeout(1200); await m.page.screenshot({ path: D('mobile-390-first') });
+    const D = (n) => new URL(`../docs/${n}.png`, import.meta.url).pathname, f = await open(phone(390, 844), '', 'line'); await f.page.waitForTimeout(1200); await f.page.screenshot({ path: D('mobile-390-first') }); await f.ctx.close();
+    const m = await open(phone(390, 844), '', false); await m.page.waitForTimeout(1200);
     await m.page.locator('#press').click(); await m.page.waitForTimeout(2600); await m.page.locator('#act-save').click(); await m.page.locator('#list .pick').first().click(); await m.page.locator('#paper').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12)); await m.page.waitForTimeout(500); await m.page.screenshot({ path: D('mobile-390-receipt') });
     await m.page.locator('#odd').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY + 30)); await m.page.waitForTimeout(300); await m.page.screenshot({ path: S('15-ten-weeks') });
-    for (const [n, q] of [['16-slow', '?demo=slow'], ['17-error', '?demo=error'], ['18-empty', '']]) { const s = await open(phone(390, 844), q, false); if (q) await s.page.locator('#status .state:visible').waitFor(); else { await s.page.locator('#filter-q').fill('없는 토퍼'); await s.page.locator('#thin-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); } await s.page.waitForTimeout(900); await s.page.screenshot({ path: S(n) }); await s.ctx.close(); }
+    for (const [n, q] of [['16-slow', '?demo=slow'], ['17-error', '?demo=error'], ['18-empty', '']]) { const s = await open(phone(390, 844), q, 'line'); if (q) await s.page.locator('#status .state:visible').waitFor(); else { await s.page.locator('#filter-q').fill('없는 토퍼'); await s.page.locator('#thin-title').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 20)); } await s.page.waitForTimeout(900); await s.page.screenshot({ path: S(n) }); await s.ctx.close(); }
     { const s = await open(phone(390, 844), '', false); await s.page.locator('.v').nth(3).click(); await s.page.waitForTimeout(900); await s.page.screenshot({ path: S('19-why') }); await s.ctx.close(); }
     await m.page.locator('#mine').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY)); await m.page.waitForTimeout(300); await m.page.screenshot({ path: S('14-my-picks') }); await m.ctx.close();
   }

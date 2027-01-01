@@ -10,32 +10,34 @@ import { thicknessPage, thicknessPath } from './page-thickness.mjs';
 import { aiPage, aiPath } from './page-ai.mjs';
 
 const top = brief(first), every = top.count === data.weeks.length, often = every ? `${data.weeks.length}주 내내` : `${data.weeks.length}주 중 ${top.count}주`, vote = tally(top.max, judges), voters = word(judges.length);
-const title = `맨바닥에 깔아도 돼? | AI ${voters}의 판정으로 고르는 자취방 바닥 토퍼`;
-const desc = `내일 살 자취방 바닥 토퍼, AI ${voters}의 기준에 대 보세요. ${often} 추천된 ${top.short} ${range(first)}cm도 투표는 ${score(top.max, judges)}. 토퍼를 고르면 AI마다 ‘돼, 안 돼’와 근거 문장이 바로 나와요. 출처: GenRank.com`;
+const title = '맨바닥에 깔아도 돼? | 폰을 이불 옆에 세워 보는 자취방 바닥 기준선';
+const desc = `내일 살 자취방 토퍼, 사기 전에 폰을 지금 이불 옆에 세워 보세요. 화면에 실물 크기로 그은 ${bar}cm 바닥 기준선까지 몇 cm 모자란지 바로 보여요. 기준선은 AI ${voters}의 답변에서 셌어요. ${often} 추천된 ${top.short} ${range(first)}cm도 투표는 ${score(top.max, judges)}. 출처: GenRank.com`;
 const c = receiptData(''), sorted = [...products].sort(byThick), shown = Math.min(13, Math.max(5, first.max)), src = data.data_source;
-const option = (p) => `<option value="${p.slug}"${p === first ? ' selected' : ''}>${esc(p.short)}${p.short.includes(`${range(p)}cm`) ? '' : ` ${range(p)}cm`}</option>`;
+const option = (p) => `<option value="${p.slug}">${esc(p.short)}${p.short.includes(`${range(p)}cm`) ? '' : ` ${range(p)}cm`}</option>`;
 const picker = anyAi[0], quiet = picker && picker.said < Math.max(...anyAi.map((a) => a.said)) / 2;
 const kst = (t) => { const d = new Date(+new Date(t) + 9 * 36e5).toISOString(); return `${d.slice(0, 10)} ${d.slice(11, 16)} (한국 시간)`; };
 const fold = (id, h, body) => `<section class="folded" id="${id}"><details class="fold"><summary><h2>${h}</h2></summary>
 ${body}
 </details></section>`;
 const html = head({ path: '', title, desc }) + `<body>
-<div class="room vote" id="room">
+<div class="room vote line bed" id="room">
 <div class="wood"></div>
 <div class="votes" id="votes" role="group" aria-label="AI ${voters}의 판정">${boardHTML(top.max, judges)}</div>
 <div class="topper" id="topper"><div class="edge" id="edge"></div></div>
 <img class="bear" id="bear" src="assets/bear-puzzled.png" data-pose="puzzled" alt="" aria-hidden="true" width="408" height="220" hidden>
 <div class="wall" id="wall">
-<header>
+<header id="head">
 <h1>맨바닥에 깔아도 돼?</h1>
-<p id="intro">내일 살 자취방 토퍼, AI ${voters} 기준에 대 보세요</p>
+<p id="intro">내일 살 자취방 토퍼, 지금 이불부터 대 보세요</p>
 </header>
-<button type="button" id="mode" aria-pressed="false">실물 줄자</button>
+<button type="button" id="mode">AI 투표</button>
 <div class="controls">
-<select id="choose" aria-label="토퍼 고르기"><optgroup label="AI가 추천한 바닥 토퍼">${sorted.map(option).join('')}</optgroup><optgroup label="두께만 알아요">${CMS.map((x) => ownOf(`cm-${x}`)).map((p) => `<option value="${p.slug}">${p.short}</option>`).join('')}</optgroup></select>
+<select id="choose" aria-label="세워 볼 것 고르기"><option value="bed" selected>내 이불</option><optgroup label="AI가 추천한 바닥 토퍼">${sorted.map(option).join('')}</optgroup><optgroup label="두께만 알아요">${CMS.map((x) => ownOf(`cm-${x}`)).map((p) => `<option value="${p.slug}">${p.short}</option>`).join('')}</optgroup></select>
 <input id="range" class="tool" type="range" min="5" max="13" step="0.5" value="${shown}" aria-label="토퍼 두께(cm)">
-<button type="button" class="tool" id="fit-open">카드 보정</button><button type="button" class="tool" id="gauge-open">내 이불 두께 재기</button><button type="button" id="press">영수증 받기</button>
+<button type="button" class="tool" id="fit-open">카드 보정</button><button type="button" class="tool" id="gauge-open">내 이불 두께 재기</button><button type="button" id="press">${bar}cm 넘는 토퍼</button>
 </div>
+<div class="reach" id="reach"><p role="status"><span id="reach-who">3cm 이불이라면</span><b id="reach-gap">${bar > 3 ? `${bar - 3}cm 모자라요` : '기준선을 넘었어요'}</b></p><button type="button" id="why9"><b>왜 ${bar}cm?</b> AI ${voters} 중 ${word(judges.filter((j) => j.cm <= bar).length)}이 ‘돼’</button>
+<p class="scale-row"><span id="scale-line">어림 크기</span><button type="button" id="fit-line">카드로 실물 맞추기</button><span id="line-out">푹신함은 빼고 높이만</span></p></div>
 <div class="score" id="score"><p role="status"><b id="tally">${score(top.max, judges)}</b><span class="mark ${vote.result === '통과' ? 'ok' : 'low'}" id="mark">${vote.result}</span></p><a class="find" id="find" href="#odd"><span id="fact">${factOf(top, c)}</span></a></div>
 <div class="tag">
 <p class="cm num"><span id="cm">${shown}</span><small>cm</small></p>
@@ -47,6 +49,9 @@ const html = head({ path: '', title, desc }) + `<body>
 </div>
 <div class="why" id="why" role="region" aria-live="polite" aria-label="AI가 쓴 문장" hidden></div>
 <ul class="ruler" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<li style="--n:${i + 1}"><span>${i + 1}</span></li>`).join('')}</ul>
+<p class="stand" id="stand"><span class="on-phone">폰을 바닥에 세우고, 손잡이를 이불 윗면에 맞추세요</span><span class="on-desk">손잡이를 끌어 지금 이불 높이에 맞추세요</span></p>
+<div class="goal" id="line" hidden><span>맨바닥 기준선 ${bar}cm</span></div>
+<div class="m-grip" id="bed-grip" hidden><input type="range" id="bed-range" min="0.5" max="13" step="0.1" value="3" aria-label="내 이불 높이(cm)"></div>
 <p class="now" id="now" hidden><span id="now-say"></span></p>
 </div>
 

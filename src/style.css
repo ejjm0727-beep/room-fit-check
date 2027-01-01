@@ -529,3 +529,32 @@ h2{font-size:clamp(20px,5.6vw,24px)}
 }
 .strip:has(>:nth-child(6)){flex-wrap:wrap}.strip:has(>:nth-child(6)) li{flex:1 0 22%}
 .strip b{word-spacing:.14em}
+
+/* ---------- 첫 화면: 폰을 이불 옆에 세워 기준선과 견주기 ----------
+   높이는 모두 실물 cm. 글은 선에 걸리지 않게 app.js의 drawLine()이 선 위나 아래로 놓는다 */
+.room:not(.line) .reach{display:none}.room:not(.line) #bed-grip{display:none}
+.line .score,.line .votes,.line .why{display:none!important}.line .ruler{display:block!important}
+.line .wall{padding-right:max(48px,env(safe-area-inset-right,0px))}
+.line .src{border-top:0;padding-top:0;margin-top:0}
+.line.bed .edge{pointer-events:auto;cursor:ns-resize}
+.reach{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:0 var(--s3);margin-top:var(--s3)}
+.reach>p:first-child{display:flex;flex-direction:column}
+#reach-who{font-size:clamp(14px,4vw,18px);line-height:1.4;font-weight:600;letter-spacing:-.03em}
+#reach-gap{font-size:clamp(33px,10.4vw,58px);line-height:1.12;font-weight:800;letter-spacing:-.055em;white-space:nowrap}
+.reach.done #reach-gap{background:linear-gradient(transparent 62%,rgba(239,164,158,.75) 62%)}
+#why9{justify-self:start;min-height:44px;padding:0;background:none;text-align:left;font-size:clamp(12.5px,3.5vw,16px);line-height:1.35;letter-spacing:-.04em;word-break:keep-all;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+#why9 b{display:block;font-weight:800}
+.scale-row{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:var(--s1);font-size:clamp(11px,3.05vw,13px);line-height:18px;letter-spacing:-.03em;color:var(--soft);white-space:nowrap}
+.scale-row button{min-height:44px;margin:-13px 0;padding:0 2px;background:none;font-size:inherit;font-weight:700;letter-spacing:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.goal{position:absolute;z-index:2;left:0;right:0;height:0;border-top:4px dashed var(--accent);pointer-events:none}
+.goal span{position:absolute;left:max(20px,env(safe-area-inset-left,0px));bottom:5px;padding:0 8px;border-radius:7px;background:var(--accent);font-size:13px;line-height:20px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+.goal.done{border-top-style:solid}
+#bed-grip{z-index:4;right:44px}#bed-grip[hidden]{display:none}
+@media(max-width:379px){.reach{grid-template-columns:1fr}#why9 b{display:inline}#why9{min-height:44px}}
+@media(max-width:699px) and (max-height:829px){.reach{margin-top:var(--s1)}}
+@media(min-width:700px){.line .wall{padding-right:60px}.reach{column-gap:var(--s5)}#bed-grip{right:64px}.goal span{left:calc(50% - 430px);left:max(44px,calc(50% - 430px))}}
+.line #mode{right:44px}#reach-gap{width:fit-content}#why9{text-wrap:balance}
+.stand{position:absolute;z-index:3;left:0;right:0;bottom:calc(var(--floor) + 22px);padding:0 20px;text-align:center;font-size:clamp(13px,3.7vw,17px);line-height:1.4;font-weight:700;letter-spacing:-.03em;word-break:keep-all;text-wrap:balance;pointer-events:none}
+.room:not(.line) .stand,.stand .on-desk{display:none}
+@media(min-width:700px){.line #mode{right:60px}.vote .src .own::before{content:"·";margin:0 .3em}.stand .on-phone{display:none}.stand .on-desk{display:inline}}
+.line .reach{position:relative;z-index:1}.line .src{padding-top:var(--s3)}

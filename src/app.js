@@ -18,13 +18,20 @@ let fitted = saved(), ppc = fitted || guess();
 const MIN = 5, MAX = 13;
 const fromUrl = Number(new URLSearchParams(location.search).get('cm'));
 const clamp = (v) => Math.min(MAX, Math.max(MIN, Math.round(v * 2) / 2));
-/* 첫 화면은 토퍼를 골라 판정을 받는 화면. ‘실물 줄자’를 누르면 두께를 직접 바꾸는 화면이 된다 */
+/* 첫 화면(line)은 폰을 이불 옆에 세워 바닥 기준선까지 모자란 높이를 보는 화면.
+   ‘왜 9cm?’를 누르면 AI 투표(receipt), 두께 버튼을 누르면 줄자(ruler)가 된다 */
 const session = { get() { try { return sessionStorage.getItem('mode'); } catch { return null; } }, set(v) { try { sessionStorage.setItem('mode', v); } catch { /* 저장이 막힌 브라우저 */ } } };
 const find = (slug) => data.products.find((p) => p.slug === slug) ?? (data.judges.length ? ownOf(slug) : undefined);
-let mode = fromUrl || session.get() === 'ruler' ? 'ruler' : 'receipt';
+const asked = new URLSearchParams(location.search).get('t');
+let mode = fromUrl || session.get() === 'ruler' ? 'ruler' : asked || session.get() === 'receipt' ? 'receipt' : 'line';
+let thing = 'bed'; // line에서 세워 보는 것: 내 이불(bed) 또는 고른 토퍼(top)
 let product = find(new URLSearchParams(location.search).get('t')) ?? find(store.get('last')) ?? find(data.first);
 const byHand = () => clamp(fromUrl || Number(store.get('cm')) || 8);
-let cm = mode === 'ruler' || !product ? byHand() : clamp(product.max);
+const SAMPLE = 3, THIN = 0.5;
+let mine = bed.get() || SAMPLE; // 재기 전에는 3cm를 예로 보여 준다
+const onBed = () => mode === 'line' && (thing === 'bed' || !product);
+const cmNow = () => (onBed() ? Math.min(MAX, mine) : mode === 'ruler' || !product ? byHand() : clamp(product.max));
+let cm = cmNow();
 
 /* 소리와 진동: 손으로 두께를 바꿀 때만 */
 let audio, muted = store.get('muted') === '1';
@@ -46,7 +53,7 @@ function tick(deep) {
 
 /* 투표 화면의 1cm. 실물 크기가 아니라, 가장 두꺼운 토퍼 위에도 곰돌이와 팻말이 들어가는 크기로 줄인다 */
 let small = 20;
-const unit = () => (mode === 'ruler' ? ppc : small);
+const unit = () => (mode === 'receipt' ? small : ppc);
 const roomTop = () => $('room').getBoundingClientRect().top;
 function layVotes() {
   const v = $('votes'), board = v.querySelector('.board'), H = $('room').clientHeight, floor = parseFloat(getComputedStyle($('topper')).bottom);
@@ -58,11 +65,42 @@ function layVotes() {
 /* 토퍼가 놓이는 마루선부터 화면 위까지의 높이 */
 const space = () => $('room').clientHeight - parseFloat(getComputedStyle($('topper')).bottom);
 const met = (t) => data.guides.filter((g) => g.cm <= t).length;
+/* 찾을 두께: 이불을 대 보는 중이면 기준선, 아니면 보고 있는 두께 */
+const goal = () => (onBed() && data.bar ? data.bar : cm);
 function memoText() {
-  const n = data.guides.length;
-  return n ? `맨바닥에 깔 토퍼, ${cm}cm로 봄. AI 바닥 기준 ${n}개 중 ${met(cm)}개 통과.` : `맨바닥에 깔 토퍼, ${cm}cm로 봄.`;
+  const n = data.guides.length, t = goal();
+  return n ? `맨바닥에 깔 토퍼, ${t}cm로 봄. AI 바닥 기준 ${n}개 중 ${met(t)}개 통과.` : `맨바닥에 깔 토퍼, ${t}cm로 봄.`;
 }
-const bear = setupBear($('bear'), $('room'), $('topper'), () => [$('said'), document.querySelector('.src'), document.querySelector('.controls'), ...(mode === 'receipt' ? [{ getBoundingClientRect: () => ({ bottom: roomTop() + $('votes').offsetTop + ($('votes').querySelector('.board')?.offsetHeight ?? 0) + 4 }) }] : [])]);
+/* 바닥 기준선. 실물 cm 높이에 긋고, 글과 버튼이 선에 걸리면 그 덩어리부터 선 아래로 내린다 */
+function drawLine() {
+  const on = mode === 'line', has = data.judges.length > 0 && data.bar > 0, line = $('line'), parts = [$('head'), document.querySelector('.controls'), $('reach'), document.querySelector('.tag')];
+  for (const e of parts) e.style.marginTop = ''; $('mode').style.top = ''; line.hidden = true;
+  if (!on) return;
+  const y = space() - data.bar * ppc, gap = +(data.bar - cm).toFixed(1), who = onBed() ? (bed.get() ? `내 이불 ${cm}cm` : `${cm}cm 이불이라면`) : `${product.short} ${product.max}cm`, out = has && y < 26;
+  $('reach-who').textContent = who;
+  $('reach-gap').textContent = !has ? '기준선이 아직 없어요' : gap > 0 ? `${gap}cm 모자라요` : gap ? `${-gap}cm 넘었어요` : '기준선에 딱!';
+  $('reach').classList.toggle('done', has && gap <= 0); $('why9').hidden = !has;
+  $('line-out').textContent = out ? (y < 0 ? `기준선은 화면 위로 ${(-y / ppc).toFixed(1)}cm` : '기준선은 화면 맨 위') : '푹신함은 빼고 높이만';
+  if (has && !out) {
+    line.hidden = false; line.style.top = y + 'px'; line.classList.toggle('done', gap <= 0);
+    for (const e of parts) {
+      const r = e.getBoundingClientRect(), a = r.top - roomTop(), b = a + r.height;
+      if (a < y + 12 && b > y - 27) { e.style.marginTop = parseFloat(getComputedStyle(e).marginTop) + y + 12 - a + 'px'; if (e === parts[0]) $('mode').style.top = y + 6 + 'px'; break; }
+    }
+  }
+  const g = $('bed-grip'), texts = document.querySelector('.src').getBoundingClientRect().bottom - roomTop() + 6, top = space() - cm * ppc;
+  g.hidden = !onBed(); grip(g, top, { top: texts, bottom: space() + 6 });
+  $('stand').hidden = !onBed() || bed.get() > 0 || cm * ppc < 110;
+  const r = $('bed-range'); r.value = cm; r.setAttribute('aria-valuetext', `${cm}cm, ${$('reach-gap').textContent}`);
+}
+/* 이불 윗면에 맞추는 중: 1cm마다 톡, 기준선을 넘으면 세게 */
+function setMine(v) {
+  v = Math.round(Math.min(MAX, Math.max(THIN, v)) * 10) / 10; if (v === cm) return;
+  const was = cm; mine = cm = v;
+  if (was < data.bar !== v < data.bar) tick(true); else if (Math.floor(was) !== Math.floor(v)) tick();
+  bed.set(v); draw(true);
+}
+const bear = setupBear($('bear'), $('room'), $('topper'), () => [$('said'), $('reach'), document.querySelector('.src'), document.querySelector('.controls'), ...(mode === 'receipt' ? [{ getBoundingClientRect: () => ({ bottom: roomTop() + $('votes').offsetTop + ($('votes').querySelector('.board')?.offsetHeight ?? 0) + 4 }) }] : [])]);
 const foam = slab($('topper'), (px) => bear.sink(px));
 const scaleName = () => (fitted ? '실물 크기' : iphone() ? '아이폰 규격 크기' : '어림 크기');
 /* 내 이불의 높이를 토퍼 옆에 선으로 보여 준다 */
@@ -70,13 +108,14 @@ function drawNow() {
   const v = bed.get(); $('now').hidden = !v;
   if (v) { $('now').style.bottom = `calc(var(--floor) + ${v * unit()}px)`; $('now-say').textContent = `지금 ${v}cm`; }
 }
-const rest = () => (mode === 'receipt' && data.judges.length ? face(cm, data.judges) : mood(cm));
+const rest = () => (mode !== 'ruler' && !onBed() && data.judges.length ? face(cm, data.judges) : mood(cm));
 function draw(quick) {
   root.style.setProperty('--ppc', ppc + 'px');
   root.style.setProperty('--cm', cm);
+  drawLine();
   if (mode === 'receipt') { layVotes(); $('room').style.setProperty('--ppc', small + 'px'); } else $('room').style.removeProperty('--ppc');
   $('cm').textContent = cm;
-  $('range').value = cm;
+  if (mode === 'ruler') $('range').value = cm;
   $('room').classList.toggle('two', cm >= 10);
   $('range').setAttribute('aria-valuetext', `${cm}cm`);
   const n = data.guides.length;
@@ -89,12 +128,12 @@ function draw(quick) {
   $('topper').classList.toggle('behind', $('topper').offsetTop < $('wall').offsetHeight);
   $('range').style.setProperty('--p', ((cm - MIN) / (MAX - MIN)) * 100 + '%');
   $('over').textContent = `위로 ${hidden.toFixed(1)}cm 더`;
-  $('scale').textContent = scaleName();
+  $('scale').textContent = $('scale-line').textContent = scaleName();
   drawNow();
   $('memo').textContent = memoText();
-  $('find-cm').textContent = cm;
-  $('naver').href = shop.naver(`바닥 토퍼 ${cm}cm`);
-  $('coupang').href = shop.coupang(`바닥 토퍼 ${cm}cm`);
+  $('find-cm').textContent = goal();
+  $('naver').href = shop.naver(`바닥 토퍼 ${goal()}cm`);
+  $('coupang').href = shop.coupang(`바닥 토퍼 ${goal()}cm`);
   if (!$('feel').hidden) feelText();
   $('mute').textContent = muted ? '소리 꺼짐' : '소리 켜짐';
   $('mute').setAttribute('aria-pressed', String(!muted));
@@ -102,14 +141,16 @@ function draw(quick) {
 }
 function setMode(next) {
   if (next === mode) return;
-  mode = next; session.set(mode); cm = mode === 'ruler' ? clamp(Number(store.get('cm')) || 8) : clamp(product.max);
-  paintMode(); draw();
+  mode = next; session.set(mode); if (mode === 'line') thing = 'bed'; cm = cmNow();
+  closeWhy(); paintMode(); draw();
 }
 function paintMode() {
-  const tools = mode === 'ruler';
+  const tools = mode === 'ruler', line = mode === 'line';
+  $('room').classList.toggle('line', line); $('room').classList.toggle('bed', onBed());
+  $('choose').value = onBed() ? 'bed' : product?.slug ?? 'bed';
   $('room').classList.toggle('tools', tools); $('room').classList.toggle('vote', !tools);
-  $('mode').setAttribute('aria-pressed', String(tools)); $('mode').textContent = tools ? '투표로' : '실물 줄자';
-  $('press').textContent = tools ? '꾹 눌러 보기' : '영수증 받기';
+  $('mode').textContent = line ? 'AI 투표' : '이불 대 보기';
+  $('press').textContent = tools ? '꾹 눌러 보기' : onBed() ? `${data.bar}cm 넘는 토퍼` : '영수증 받기';
 }
 let sheet;
 /* AI 다섯의 팻말과 점수. 토퍼를 바꿀 때마다 하나씩 다시 든다 */
@@ -131,13 +172,15 @@ $('votes').addEventListener('click', (e) => {
   $('why').hidden = false; tick();
 });
 function choose(slug) {
+  if (slug === 'bed') { if (mode !== 'line') return setMode('line'); thing = 'bed'; cm = cmNow(); paintMode(); tick(); return draw(); }
   const p = find(slug); if (!p) return;
-  product = p; store.set('last', slug); $('choose').value = slug; sheet?.show(p); drawVotes(); drawRecent();
-  if (mode === 'receipt') { cm = clamp(p.max); tick(); draw(); }
+  product = p; store.set('last', slug); thing = 'top'; sheet?.show(p); drawVotes(); drawRecent();
+  if (mode !== 'ruler') { cm = clamp(p.max); tick(); }
+  paintMode(); draw();
 }
 const toReceipt = () => { $('receipt').scrollIntoView({ behavior: smooth() }); $('receipt-title').focus({ preventScroll: true }); };
 function setCm(v, quiet) {
-  if (mode === 'receipt') setMode('ruler'); // 두께를 직접 바꾸면 줄자 화면이다
+  if (mode !== 'ruler') setMode('ruler'); // 두께를 직접 바꾸면 줄자 화면이다
   v = Math.min(MAX, Math.max(MIN, Math.round(v * 2) / 2));
   if (v === cm) return;
   cm = v; store.set('cm', cm);
@@ -157,6 +200,9 @@ function drag(el, move, when = () => true) {
 }
 const pull = (y0) => { const c0 = Math.min(cm, space() / ppc); return (y) => setCm(c0 + (y0 - y) / ppc); };
 drag($('edge'), pull, () => mode === 'ruler');
+const pullBed = (y0) => { const c0 = cm; return (y) => setMine(c0 + (y0 - y) / ppc); };
+for (const id of ['edge', 'bed-grip']) { drag($(id), pullBed, onBed); for (const t of ['pointerup', 'pointercancel']) $(id).addEventListener(t, () => { if (onBed() && bed.get()) drawBed(); }); }
+$('bed-range').addEventListener('input', (e) => setMine(Number(e.target.value))); $('bed-range').addEventListener('change', () => drawBed());
 /* 손가락으로 토퍼 아래쪽을 밀면 화면이 넘어가야 하므로, 끌기는 윗면에서만. 마우스는 어디서나. */
 drag($('topper'), pull, (e) => mode === 'ruler' && e.pointerType === 'mouse' && e.target !== $('edge'));
 const spot = (e) => e.clientX - $('topper').getBoundingClientRect().left;
@@ -190,7 +236,7 @@ $('topper').addEventListener('pointermove', (e) => {
 /* 버튼은 가운데를 눌러 준다. 짧게 눌러도 1.4초는 보여 준다 */
 let byButton = false, later = 0;
 const pressMiddle = () => { clearTimeout(later); later = 0; byButton = true; sink($('topper').clientWidth * 0.5); };
-const letGo = () => { byButton = false; later = setTimeout(() => { later = 0; rise(); if (mode === 'receipt') { stopFeel(); toReceipt(); } }, Math.max(0, 1400 - (Date.now() - since))); };
+const letGo = () => { byButton = false; later = setTimeout(() => { later = 0; rise(); if (mode !== 'ruler') { stopFeel(); if (onBed()) showPass(); else toReceipt(); } }, Math.max(0, (onBed() ? 350 : 1400) - (Date.now() - since))); };
 $('press').addEventListener('pointerdown', pressMiddle);
 $('press').addEventListener('contextmenu', (e) => e.preventDefault());
 $('press').addEventListener('click', (e) => { if (e.detail === 0) { pressMiddle(); letGo(); } });
@@ -253,13 +299,13 @@ function uncover(box) {
   Object.assign(document.body.style, { position: '', top: '', left: '', right: '', overflow: '' });
   scrollTo({ top: scrolled, behavior: 'instant' });
 }
-$('fit-open').addEventListener('click', () => {
+for (const id of ['fit-open', 'fit-line']) $(id).addEventListener('click', () => {
   before = entered = ppc; turned = false; cover($('fit'));
   layFit(); $('fit-save').focus({ preventScroll: true });
 });
 const closeFit = () => {
   uncover($('fit'));
-  draw(true); drawPicks(); $('fit-open').focus({ preventScroll: true });
+  draw(true); drawPicks(); $(mode === 'line' ? 'fit-line' : 'fit-open').focus({ preventScroll: true });
 };
 const cancelFit = () => { ppc = entered; closeFit(); };
 const setLine = (h) => { turned = true; ppc = Math.min(reach(), Math.max(LOW * side, h)) / side; drawFit(); };
@@ -279,7 +325,7 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (!$('fit
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cm]');
   if (!b) return;
-  if (b.dataset.slug && mode === 'receipt') choose(b.dataset.slug); else setCm(Number(b.dataset.cm));
+  if (b.dataset.slug && mode !== 'ruler') choose(b.dataset.slug); else setCm(Number(b.dataset.cm));
   $('room').scrollIntoView({ behavior: smooth() });
 });
 
@@ -289,7 +335,8 @@ $('find').addEventListener('click', (e) => { e.preventDefault(); $('odd').scroll
 function showPass(how = smooth()) { $('filter-q').value = ''; $('filter-t').value = 'ok'; filter(); $('thin-title').scrollIntoView({ behavior: how }); }
 document.addEventListener('click', (e) => { if (e.target.closest('#act-next')?.getAttribute('href').startsWith('?show=pass')) { e.preventDefault(); showPass(); } });
 
-$('mode').addEventListener('click', () => setMode(mode === 'ruler' ? 'receipt' : 'ruler'));
+$('mode').addEventListener('click', () => setMode(mode === 'line' ? 'receipt' : 'line'));
+$('why9').addEventListener('click', () => setMode('receipt'));
 $('choose').addEventListener('change', (e) => choose(e.target.value));
 
 /* 목록 거르기: 이름과 두께. 하나도 없으면 빈 결과 안내와 초기화 버튼을 보여 준다 */
@@ -371,7 +418,8 @@ function greet(v) {
 
 /* 내 이불 두께 */
 function drawBed() {
-  const v = bed.get(), n = data.guides.length, had = picks.all().length;
+  const v = bed.get(), n = data.guides.length;
+  if (v !== mine) { mine = v || SAMPLE; if (onBed()) { cm = cmNow(); draw(true); } }
   drawNow();
   /* 카드 단면에도 내 이불 높이를 긋고, 바꾸면 몇 cm 두꺼워지는지 적는다 */
   root.classList.toggle('has-bed', v > 0); root.style.setProperty('--mine', Math.min(v, 16));
@@ -383,7 +431,7 @@ function drawBed() {
   $('bed-share').hidden = !v; $('gauge-again').textContent = v ? '다시 재기' : '내 이불 두께 재기';
   if (v) $('bed-say').textContent = `지금 ${v}cm예요. ${n ? `AI 바닥 기준 ${n}개 중 ${met(v)}개 통과. ` : ''}` + data.ais.filter((a) => data.pair.includes(a.name)).map((a) => (a.cm > v ? `${a.name} 기준 ${a.cm}cm까지 ${+(a.cm - v).toFixed(1)}cm 모자라요.` : `${a.name} 기준 ${a.cm}cm는 넘었어요.`)).join(' ');
   showCard();
-greet(v);
+  greet(v);
 }
 const cardFor = () => ({ mine: bed.get(), bar: data.bar, met, count: data.guides.length, ais: data.ais, week: data.latestWeek, site: (document.querySelector('link[rel=canonical]')?.href || location.host + location.pathname).replace(/^https?:\/\//, ''), pose: mood(bed.get()) });
 /* 잰 뒤에는 결과 카드를 바로 보여 준다 */
@@ -450,7 +498,7 @@ store.set('week', data.latestWeek);
 
 addEventListener('resize', () => { if (!$('fit').hidden) return layFit(); draw(true); if (!$('compare').hidden) drawCompare(); });
 setupGauge({ ppc: () => ppc, bar: data.bar, met, count: () => data.guides.length, open: cover, close: uncover, drag, done: () => { $('bed').querySelector('details').open = true; draw(true); drawPicks(); drawBed(); } });
-if (product) { sheet = setupReceipt({ c: data.receipt, product, moreHref: (p, w, pose) => p.own ? `thickness/${p.max}cm/` : `products/${p.slug}/?w=${w}&p=${pose}`, onChange: () => { paintPicks(); drawPicks(); drawBed(); } }); $('choose').value = product.slug; }
+if (product) { sheet = setupReceipt({ c: data.receipt, product, moreHref: (p, w, pose) => p.own ? `thickness/${p.max}cm/` : `products/${p.slug}/?w=${w}&p=${pose}`, onChange: () => { paintPicks(); drawPicks(); drawBed(); } }); }
 onPick(() => { sheet?.paint(); drawPicks(); drawBed(); });
 paintMode(); drawVotes(); draw(); paintPicks(); drawPicks(); drawBed(); drawRecent(); filter();
 document.fonts?.ready.then(() => draw(true));
